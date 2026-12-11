@@ -78,7 +78,6 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
         <button id="broof" aria-pressed="true">Techo</button>
         <button id="bstr" aria-pressed="false">Estructura</button>
         <button id="bfut" aria-pressed="false">Planta alta futura</button>
-        <button id="bdog">Portón y perra</button>
       </div>
       <div class="hint">Plano de ejemplo: las medidas se cambian abajo, en «Editar el plano».</div>
     </div>
@@ -456,12 +455,6 @@ if (!window.THREE || !THREE.OrbitControls) {
   $('broof').onclick = () => { state.roof = !(state.roof && !state.plan && !state.fut); if (state.roof) { state.plan = false; state.fut = false; } apply(); };
   $('bstr').onclick = () => { state.str = !state.str; apply(); };
   $('bfut').onclick = () => { state.fut = !state.fut; if (state.fut) { state.plan = false; goTo(P(D.frente / 2 + 8 * K(), 6 + 4 * K(), -9 * K()), P(D.frente / 2, 2.4, D.fondo / 2)); } apply(); };
-  $('bdog').onclick = () => {
-    const pp = D.perro === undefined ? EJEMPLO.perro : D.perro, g = D.porton;
-    const tx = pp ? pp.x : (g ? g.desde + g.ancho / 2 : D.frente / 2), tz = pp ? pp.z : 0;
-    state.plan = false; apply();
-    goTo(P(tx - 2.3, 2.6, tz + 4.0), P(tx + 0.4, 0.6, tz - 0.3));
-  };
   $('zones').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const z = D.zonas[+b.dataset.i]; if (!z) return;
