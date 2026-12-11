@@ -214,11 +214,11 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const KEY = 'monoambiente-plano-v7';
+const KEY = 'monoambiente-plano-v8';
 const EJEMPLO = {
   frente: 5, fondo: 2.5, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
-  perro: { nombre: 'India', x: -1.0, z: 0.7, giro: 20 },
+  perro: { nombre: 'India', x: 0, z: 6, giro: 20 },
   plantaAlta: {
     escalera: { x: 0.85, z: 1.75, radio: 0.7 },
     ventanas: [
@@ -331,7 +331,7 @@ if (!window.THREE || !THREE.OrbitControls) {
     pisoPA: new THREE.MeshLambertMaterial({ color: 0xb07c4f })
   };
   const state = { roof: true, str: false, fut: false, plan: false };
-  let root, roofG, roofUpG, studsG, futG, extraRollizos, labels = [], perroG = null;
+  let root, roofG, roofUpG, studsG, futG, extraRollizos, labels = [];
 
   const box = (w, h, d, mat, x, y, z, shadow = true) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -383,7 +383,6 @@ if (!window.THREE || !THREE.OrbitControls) {
 
   function build() {
     if (root) { scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    perroG = null;
     root = new THREE.Group(); root.scale.z = -1; roofG = new THREE.Group(); studsG = new THREE.Group(); futG = new THREE.Group(); extraRollizos = new THREE.Group();
     const W = D.frente, F = D.fondo;
     root.add(box(W + 0.4, 0.15, F + 0.4, M.platea, W / 2, -0.075, F / 2));
@@ -421,14 +420,9 @@ if (!window.THREE || !THREE.OrbitControls) {
       const sph = r => new THREE.SphereGeometry(r, 16, 12);
       const body = part(new THREE.CapsuleGeometry(0.15, 0.42, 6, 14), negro, 0, 0.47, 0, 1.05, 1, 1); body.rotation.x = Math.PI / 2;
       part(sph(0.12), fuego, 0, 0.44, -0.3, 0.9, 1.1, 0.6);            // pecho
-      // Cada pata cuelga de una «cadera» (un grupo a 36 cm): al girar la cadera, la pata entera se balancea.
-      const patas = [];
-      for (const [x, z, fase] of [[-0.09, -0.24, 0], [0.09, -0.24, Math.PI], [-0.09, 0.24, Math.PI], [0.09, 0.24, 0]]) {
-        const cadera = new THREE.Group(); cadera.position.set(x, 0.36, z); dog.add(cadera);
-        for (const [geo, mat, y] of [[new THREE.CylinderGeometry(0.045, 0.04, 0.26, 10), negro, -0.13], [new THREE.CylinderGeometry(0.042, 0.045, 0.1, 10), fuego, -0.31]]) {
-          const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; cadera.add(m);   // patas color fuego abajo
-        }
-        patas.push({ cadera, fase });
+      for (const [x, z] of [[-0.09, -0.24], [0.09, -0.24], [-0.09, 0.24], [0.09, 0.24]]) {
+        part(new THREE.CylinderGeometry(0.045, 0.04, 0.26, 10), negro, x, 0.23, z);
+        part(new THREE.CylinderGeometry(0.042, 0.045, 0.1, 10), fuego, x, 0.05, z);   // patas color fuego
       }
       const neck = part(new THREE.CylinderGeometry(0.1, 0.12, 0.22, 12), negro, 0, 0.62, -0.32); neck.rotation.x = -0.6;
       part(sph(0.12), negro, 0, 0.74, -0.44, 1.05, 0.92, 1.05);        // cabeza
@@ -439,7 +433,6 @@ if (!window.THREE || !THREE.OrbitControls) {
       const tail = part(new THREE.CylinderGeometry(0.03, 0.035, 0.1, 8), negro, 0, 0.56, 0.37); tail.rotation.x = 0.9; // cola corta
       dog.position.set(pp.x, 0, pp.z); dog.rotation.y = (pp.giro || 0) * Math.PI / 180;
       root.add(dog);
-      perroG = { g: dog, patas, cola: tail, meta: null, pausa: 1.5, vel: 0, paso: 0 };
     }
     // Portón y cerco existentes sobre la línea de frente.
     if (D.porton) {
@@ -551,7 +544,7 @@ if (!window.THREE || !THREE.OrbitControls) {
     const PAl = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta;
     if (PAl && PAl.escalera) labels.push({ p: new THREE.Vector3(PAl.escalera.x, 1.3, PAl.escalera.z), cls: 'lbl f', t: 'Escalera caracol', fut: true, inside: true });
     const ppl = D.perro === undefined ? EJEMPLO.perro : D.perro;
-    if (ppl) labels.push({ p: new THREE.Vector3(ppl.x, 1.05, ppl.z), cls: 'lbl s', t: ppl.nombre || 'India', perro: true });
+    if (ppl) labels.push({ p: new THREE.Vector3(ppl.x, 1.05, ppl.z), cls: 'lbl s', t: ppl.nombre || 'India' });
     const CPl = D.casaPapa === undefined ? EJEMPLO.casaPapa : D.casaPapa;
     if (CPl) {
       const gap = CPl.z - D.fondo;
@@ -562,7 +555,7 @@ if (!window.THREE || !THREE.OrbitControls) {
         if (izq > 0.3) labels.push({ p: new THREE.Vector3(TTl.desde + izq / 2, 0.1, zm), cls: 'lbl s', t: fmt(izq) + ' m' });
         if (der > 0.3) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho + der / 2, 0.1, zm), cls: 'lbl s', t: fmt(der) + ' m' });
       }
-      if (gap > 0.5) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho / 2, 0.1, D.fondo + gap / 2 + 1.2), cls: 'lbl s', t: 'Patio: ' + fmt(gap) + ' m' });
+      if (gap > 0.5) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho / 2, 0.1, D.fondo + gap / 2 + 2.2), cls: 'lbl s', t: 'Patio: ' + fmt(gap) + ' m' });
     }
     if (D.porton) labels.push({ p: new THREE.Vector3(D.porton.desde + D.porton.ancho / 2, D.porton.alto + 0.4, 0), cls: 'lbl s', t: 'Portón actual' });
     for (const l of labels) { l.el = document.createElement('div'); l.el.className = l.cls; l.el.textContent = l.t; box.appendChild(l.el); }
@@ -650,60 +643,8 @@ if (!window.THREE || !THREE.OrbitControls) {
   };
   const ro = new ResizeObserver(resize); ro.observe(view);
 
-  // India pasea sola por el patio: elige un punto libre al azar, camina (o trota) hasta ahí, descansa y repite.
-  function libre(x, z) {
-    const TT = D.terreno === undefined ? EJEMPLO.terreno : D.terreno, CP = D.casaPapa === undefined ? EJEMPLO.casaPapa : D.casaPapa, m = 0.45;
-    if (TT && (x < TT.desde + 0.4 || x > TT.desde + TT.ancho - 0.4 || z < 0.5 || z > TT.fondo - 0.4)) return false;
-    if (!TT && (x < -4.5 || x > -0.5 || z < 0.5 || z > 4)) return false;
-    if (x > -m && x < D.frente + m && z > -m && z < D.fondo + m) return false;                       // la casa nueva
-    if (CP && x > CP.x - m && x < CP.x + CP.ancho + m && z > CP.z - m && z < CP.z + CP.largo + m) return false;   // la casa de atrás
-    return true;
-  }
-  function caminoLibre(x0, z0, x1, z1) {
-    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.2);
-    for (let i = 1; i <= n; i++) if (!libre(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n)) return false;
-    return true;
-  }
-  function moverPerro(dt) {
-    const pg = perroG; if (!pg) return;
-    const g = pg.g, TT = D.terreno === undefined ? EJEMPLO.terreno : D.terreno;
-    if (pg.pausa > 0) {
-      pg.pausa -= dt; pg.vel = Math.max(0, pg.vel - dt * 3);
-      if (pg.pausa <= 0) {                     // busca un destino nuevo que se pueda alcanzar en línea recta
-        const x0 = TT ? TT.desde : -5, w = TT ? TT.ancho : 5, f = TT ? TT.fondo : 5;
-        pg.meta = null;
-        for (let i = 0; i < 40 && !pg.meta; i++) {
-          const x = x0 + Math.random() * w, z = Math.random() * f;
-          if (libre(x, z) && caminoLibre(g.position.x, g.position.z, x, z)) pg.meta = { x, z, rapido: Math.random() < 0.3 };
-        }
-        if (!pg.meta) pg.pausa = 1;
-      }
-    } else if (pg.meta) {
-      const dx = pg.meta.x - g.position.x, dz = pg.meta.z - g.position.z, d = Math.hypot(dx, dz);
-      // Gira de a poco hacia el destino (su cabeza mira hacia -z del modelo).
-      const ang = Math.atan2(-dx, -dz);
-      let dif = ang - g.rotation.y; dif = Math.atan2(Math.sin(dif), Math.cos(dif));
-      g.rotation.y += dif * Math.min(1, dt * 5);
-      const tope = pg.meta.rapido ? 1.6 : 0.7;
-      pg.vel += (Math.abs(dif) > 1 ? 0.1 - pg.vel : tope - pg.vel) * Math.min(1, dt * 3);
-      const paso = Math.min(d, pg.vel * dt);
-      g.position.x += dx / (d || 1) * paso; g.position.z += dz / (d || 1) * paso;
-      if (d < 0.05) { pg.meta = null; pg.pausa = 1.5 + Math.random() * 4; }
-    }
-    // Patas, rebote del cuerpo y cola: se mueven más rápido cuanto más rápido camina.
-    pg.paso += dt * pg.vel * 11;
-    const amp = Math.min(0.55, pg.vel * 0.5);
-    for (const p of pg.patas) p.cadera.rotation.x = Math.sin(pg.paso + p.fase) * amp;
-    g.position.y = Math.abs(Math.sin(pg.paso)) * amp * 0.05;
-    pg.cola.rotation.z = Math.sin(performance.now() / 120) * (pg.vel > 0.05 ? 0.25 : 0.5);
-  }
-
   const v = new THREE.Vector3();
-  let tPrev = performance.now();
   function loop(now) {
-    const dt = Math.min(0.1, (now - tPrev) / 1000); tPrev = now;
-    if (!reduce) moverPerro(dt);
-    for (const l of labels) if (l.perro && perroG) l.p.set(perroG.g.position.x, 1.05, perroG.g.position.z);
     if (anim) {
       const k = Math.min(1, (now - anim.s) / 700), e = 1 - (1 - k) ** 3;
       camera.position.lerpVectors(anim.p0, anim.p1, e); controls.target.lerpVectors(anim.t0, anim.t1, e);
