@@ -52,6 +52,14 @@ Cuando alguien completa dónde está en la home:
    esa persona (mueve su marcador en el mapa) y, si escribió algo o subió
    una foto, también aparece como una publicación nueva en el muro.
 
+## La casa nueva (`casa/`)
+
+`casa/index.html` es una página aparte con el modelo 3D del monoambiente en
+construcción en seco (5 × 2,5 m, rollizos, placa cementicia, techo a un
+agua). Usa [Three.js](https://threejs.org/): todo el modelo sale de un
+objeto de datos (`EJEMPLO`) con medidas, muros, aberturas y muebles, que
+también se puede editar desde la propia página.
+
 ## Puesta en marcha
 
 1. Editá `data/familiares.json` con los datos reales de tu familia (nombre,
