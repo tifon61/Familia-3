@@ -116,7 +116,7 @@ const KEY = 'monoambiente-plano-v2';
 const EJEMPLO = {
   frente: 5, fondo: 2.5, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
-  perro: { x: -1.0, z: 0.7, giro: 20 },
+  perro: { nombre: 'India', x: -1.0, z: 0.7, giro: 20 },
   plantaAlta: {
     escalera: { x: 0.85, z: 1.75, radio: 0.7 },
     ventanas: [
@@ -307,7 +307,7 @@ if (!window.THREE || !THREE.OrbitControls) {
       r2.position.set(px, h + (5.85 - h) / 2, pz); r2.castShadow = true; extraRollizos.add(r2);
     }
     root.add(extraRollizos);
-    // La perra rottweiler: armada con esferas, cápsulas y cajas (negra con marcas fuego).
+    // India, la rottweiler: armada con esferas, cápsulas y cajas (negra con marcas fuego).
     const pp = D.perro === undefined ? EJEMPLO.perro : D.perro;
     if (pp) {
       const dog = new THREE.Group(), negro = new THREE.MeshLambertMaterial({ color: 0x1c1b1a }), fuego = new THREE.MeshLambertMaterial({ color: 0x8a4a1f });
@@ -408,7 +408,7 @@ if (!window.THREE || !THREE.OrbitControls) {
     const PAl = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta;
     if (PAl && PAl.escalera) labels.push({ p: new THREE.Vector3(PAl.escalera.x, 1.3, PAl.escalera.z), cls: 'lbl f', t: 'Escalera caracol', fut: true });
     const ppl = D.perro === undefined ? EJEMPLO.perro : D.perro;
-    if (ppl) labels.push({ p: new THREE.Vector3(ppl.x, 1.05, ppl.z), cls: 'lbl s', t: 'La perra' });
+    if (ppl) labels.push({ p: new THREE.Vector3(ppl.x, 1.05, ppl.z), cls: 'lbl s', t: ppl.nombre || 'India' });
     if (D.porton) labels.push({ p: new THREE.Vector3(D.porton.desde + D.porton.ancho / 2, D.porton.alto + 0.4, 0), cls: 'lbl s', t: 'Portón actual' });
     for (const l of labels) { l.el = document.createElement('div'); l.el.className = l.cls; l.el.textContent = l.t; box.appendChild(l.el); }
   }
