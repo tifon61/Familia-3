@@ -180,7 +180,7 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const KEY = 'monoambiente-plano-v6';
+const KEY = 'monoambiente-plano-v7';
 const EJEMPLO = {
   frente: 5, fondo: 2.5, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
@@ -201,7 +201,7 @@ const EJEMPLO = {
   },
   // Terreno completo (x desde el borde izquierdo del portón, z desde la vereda) y la casa de atrás, solo como volumen.
   terreno: { desde: -5, ancho: 10, fondo: 20 },
-  casaPapa: { x: 0, z: 13, ancho: 5, largo: 7, altura: 2.6, cumbrera: 3.8 },
+  casaPapa: { x: -3.5, z: 9.5, ancho: 5, largo: 10, altura: 2.6, cumbrera: 3.8 },
   muros: [
     { nombre: 'Frente', a: [0,0], b: [5,0], espesor: 0.15, exterior: true, aberturas: [
       { tipo: 'ventana', desde: 0.6, ancho: 1.0 }, { tipo: 'entrada', desde: 2.65, ancho: 0.8 } ] },
@@ -266,7 +266,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   const controls = new THREE.OrbitControls(camera, cv);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.495;
-  controls.minDistance = 2; controls.maxDistance = 40;
+  controls.minDistance = 2; controls.maxDistance = 60;
 
   const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f7a, 0.75);
   const sun = new THREE.DirectionalLight(0xfff4e2, 0.85);
@@ -514,7 +514,14 @@ if (!window.THREE || !THREE.OrbitControls) {
     const CPl = D.casaPapa === undefined ? EJEMPLO.casaPapa : D.casaPapa;
     if (CPl) {
       const gap = CPl.z - D.fondo;
-      if (gap > 0.5) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho / 2, 0.1, D.fondo + gap / 2 + 1.2), cls: 'lbl s', t: 'Patio libre: ' + fmt(gap) + ' m' });
+      // Pasillos a los costados de la casa de atrás.
+      const TTl = D.terreno === undefined ? EJEMPLO.terreno : D.terreno;
+      if (TTl) {
+        const izq = CPl.x - TTl.desde, der = TTl.desde + TTl.ancho - CPl.x - CPl.ancho, zm = CPl.z + CPl.largo / 2;
+        if (izq > 0.3) labels.push({ p: new THREE.Vector3(TTl.desde + izq / 2, 0.1, zm), cls: 'lbl s', t: fmt(izq) + ' m' });
+        if (der > 0.3) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho + der / 2, 0.1, zm), cls: 'lbl s', t: fmt(der) + ' m' });
+      }
+      if (gap > 0.5) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho / 2, 0.1, D.fondo + gap / 2 + 1.2), cls: 'lbl s', t: 'Patio: ' + fmt(gap) + ' m' });
     }
     if (D.porton) labels.push({ p: new THREE.Vector3(D.porton.desde + D.porton.ancho / 2, D.porton.alto + 0.4, 0), cls: 'lbl s', t: 'Portón actual' });
     for (const l of labels) { l.el = document.createElement('div'); l.el.className = l.cls; l.el.textContent = l.t; box.appendChild(l.el); }
@@ -569,7 +576,7 @@ if (!window.THREE || !THREE.OrbitControls) {
     const TT = D.terreno === undefined ? EJEMPLO.terreno : D.terreno; if (!TT) return;
     state.plan = false; apply();
     const cx = TT.desde + TT.ancho / 2, cz = TT.fondo / 2, s = Math.max(TT.ancho, TT.fondo);
-    goTo(P(cx + 0.55 * s, 1.05 * s, cz - 0.95 * s), P(cx, 0, cz));
+    goTo(P(cx, 1.95 * s, cz - 0.05), P(cx, 0, cz));
   };
   $('zones').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
