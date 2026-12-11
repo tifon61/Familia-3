@@ -679,14 +679,20 @@ if (!window.THREE || !THREE.OrbitControls) {
   async function cargar() {
     estado('Cargando la planilla…');
     try {
-      const r = await fetch(API + '?t=' + Date.now());
-      const d = await r.json();
+      let r;
+      try { r = await fetch(API + '?t=' + Date.now()); }
+      catch (e) { throw new Error(location.hostname.endsWith('claude.ai') || location.protocol === 'file:' ? 'esta vista previa no puede conectarse a Google; abrí la página publicada en GitHub' : 'Google no dejó leer el script: revisá que esté implementado como Aplicación web, con acceso «Cualquier usuario» y una versión nueva'); }
+      const txt = await r.text();
+      let d;
+      try { d = JSON.parse(txt); }
+      catch (e) { throw new Error(/doGet/.test(txt) ? 'el script no tiene la función doGet: pegá el código nuevo e implementá una versión nueva' : 'el script no devolvió datos (respuesta ' + r.status + ')'); }
       if (d.error) throw new Error(d.error);
+      if (!Array.isArray(d.items)) throw new Error('el script respondió, pero sin la lista de compras: ¿es el código nuevo?');
       items = d.items; pintar();
       estado('Al día con la planilla · ' + new Date(d.actualizado).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {
       $('sMini').textContent = 'No se pudo leer la planilla.';
-      estado('No se pudo leer la planilla. Probá «Actualizar» o abrila en Google Sheets.', true);
+      estado('No se pudo leer la planilla: ' + e.message + '.', true);
     }
   }
 
