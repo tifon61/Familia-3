@@ -78,6 +78,7 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
         <button id="broof" aria-pressed="true">Techo</button>
         <button id="bstr" aria-pressed="false">Estructura</button>
         <button id="bfut" aria-pressed="false">Planta alta futura</button>
+        <button id="bdog">Portón y perra</button>
       </div>
       <div class="hint">Plano de ejemplo: las medidas se cambian abajo, en «Editar el plano».</div>
     </div>
@@ -116,6 +117,21 @@ const KEY = 'monoambiente-plano-v2';
 const EJEMPLO = {
   frente: 5, fondo: 2.5, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
+  perro: { x: -1.0, z: 0.7, giro: 20 },
+  plantaAlta: {
+    escalera: { x: 0.85, z: 1.75, radio: 0.7 },
+    ventanas: [
+      { lado: 'frente', desde: 1.9, ancho: 1.2 }, { lado: 'frente', desde: 3.4, ancho: 1.2 },
+      { lado: 'izquierdo', desde: 0.2, ancho: 0.7 }
+    ],
+    muebles: [
+      { n: 'Cama de 2 plazas', x: 2.3, z: 0.5, w: 1.4, d: 1.9, h: 0.5, c: '#ece7de' },
+      { n: 'Respaldo', x: 2.3, z: 2.38, w: 1.4, d: 0.08, h: 1.0, c: '#6b5847' },
+      { n: 'Mesa de luz', x: 1.8, z: 1.95, w: 0.42, d: 0.42, h: 0.5, c: '#a87a52' },
+      { n: 'Mesa de luz', x: 3.78, z: 1.95, w: 0.42, d: 0.42, h: 0.5, c: '#a87a52' },
+      { n: 'Ropero', x: 4.38, z: 0.9, w: 0.55, d: 1.4, h: 2.0, c: '#c9b79c' }
+    ]
+  },
   muros: [
     { nombre: 'Frente', a: [0,0], b: [5,0], espesor: 0.15, exterior: true, aberturas: [
       { tipo: 'puertaventana', desde: 0.3, ancho: 1.5 }, { tipo: 'entrada', desde: 3.9, ancho: 0.8 } ] },
@@ -135,7 +151,7 @@ const EJEMPLO = {
     { nombre: 'Baño', x: 3.6, z: 0.9, ancho: 1.4, fondo: 1.6, color: '#a9cfd3' }
   ],
   muebles: [
-    { n: 'Sofá cama', x: 0.1, z: 1.6, w: 1.9, d: 0.85, h: 0.8, c: '#5b7083' },
+    { n: 'Sofá cama', x: 0.1, z: 1.6, w: 1.9, d: 0.85, h: 0.8, c: '#5b7083', soloHoy: true },
     { n: 'Estante de TV', x: 0.08, z: 0.35, w: 0.35, d: 1.0, h: 0.5, c: '#6b5847' },
     { n: 'TV', x: 0.12, z: 0.45, w: 0.05, d: 0.8, h: 0.5, y: 0.6, c: '#1d1f22' },
     { n: 'Alfombra', x: 0.5, z: 0.4, w: 1.4, d: 1.1, h: 0.02, c: '#cfc0a8' },
@@ -278,7 +294,8 @@ if (!window.THREE || !THREE.OrbitControls) {
     studsG = { set visible(v) { for (const w of root.children) if (w.isGroup) for (const c of w.children) if (c.userData.s != null) c.visible = v; } };
     for (const f of D.muebles) {
       const mat = f.vidrio ? M.vidrio : new THREE.MeshLambertMaterial({ color: f.c });
-      root.add(box(f.w, f.h, f.d, mat, f.x + f.w / 2, (f.y || 0) + f.h / 2, f.z + f.d / 2, !f.vidrio));
+      const m = box(f.w, f.h, f.d, mat, f.x + f.w / 2, (f.y || 0) + f.h / 2, f.z + f.d / 2, !f.vidrio);
+      m.userData.soloHoy = !!f.soloHoy; root.add(m);
     }
     // Rollizos: corridos hacia afuera del muro para que queden a la vista.
     const off = 0.16;
@@ -291,6 +308,28 @@ if (!window.THREE || !THREE.OrbitControls) {
       r2.position.set(px, h + (5.85 - h) / 2, pz); r2.castShadow = true; extraRollizos.add(r2);
     }
     root.add(extraRollizos);
+    // La perra rottweiler: armada con esferas, cápsulas y cajas (negra con marcas fuego).
+    const pp = D.perro === undefined ? EJEMPLO.perro : D.perro;
+    if (pp) {
+      const dog = new THREE.Group(), negro = new THREE.MeshLambertMaterial({ color: 0x1c1b1a }), fuego = new THREE.MeshLambertMaterial({ color: 0x8a4a1f });
+      const part = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; dog.add(m); return m; };
+      const sph = r => new THREE.SphereGeometry(r, 16, 12);
+      const body = part(new THREE.CapsuleGeometry(0.15, 0.42, 6, 14), negro, 0, 0.47, 0, 1.05, 1, 1); body.rotation.x = Math.PI / 2;
+      part(sph(0.12), fuego, 0, 0.44, -0.3, 0.9, 1.1, 0.6);            // pecho
+      for (const [x, z] of [[-0.09, -0.24], [0.09, -0.24], [-0.09, 0.24], [0.09, 0.24]]) {
+        part(new THREE.CylinderGeometry(0.045, 0.04, 0.26, 10), negro, x, 0.23, z);
+        part(new THREE.CylinderGeometry(0.042, 0.045, 0.1, 10), fuego, x, 0.05, z);   // patas color fuego
+      }
+      const neck = part(new THREE.CylinderGeometry(0.1, 0.12, 0.22, 12), negro, 0, 0.62, -0.32); neck.rotation.x = -0.6;
+      part(sph(0.12), negro, 0, 0.74, -0.44, 1.05, 0.92, 1.05);        // cabeza
+      part(new THREE.BoxGeometry(0.12, 0.09, 0.13), fuego, 0, 0.69, -0.57); // hocico
+      part(new THREE.BoxGeometry(0.06, 0.04, 0.03), negro, 0, 0.72, -0.64); // nariz
+      for (const x of [-0.05, 0.05]) part(sph(0.02), fuego, x, 0.8, -0.54); // cejas
+      for (const x of [-0.1, 0.1]) { const e = part(new THREE.BoxGeometry(0.07, 0.08, 0.025), negro, x, 0.77, -0.42); e.rotation.z = x > 0 ? -0.5 : 0.5; }
+      const tail = part(new THREE.CylinderGeometry(0.03, 0.035, 0.1, 8), negro, 0, 0.56, 0.37); tail.rotation.x = 0.9; // cola corta
+      dog.position.set(pp.x, 0, pp.z); dog.rotation.y = (pp.giro || 0) * Math.PI / 180;
+      root.add(dog);
+    }
     // Portón y cerco existentes sobre la línea de frente.
     if (D.porton) {
       const { desde, ancho, alto } = D.porton, cerco = new THREE.MeshLambertMaterial({ color: 0x3d4247 }), hoja = new THREE.MeshLambertMaterial({ color: 0x6f9a86 });
@@ -317,11 +356,46 @@ if (!window.THREE || !THREE.OrbitControls) {
     root.add(roofG);
     // Futura planta alta (semitransparente).
     const yF = D.alturaFrente + 0.25, hF = 2.6;
-    const fb = box(W, 0.2, F, M.futuro, W / 2, yF, F / 2, false);
-    const fr = new THREE.Mesh(new THREE.BoxGeometry(W, hF, F), M.futuro); fr.position.set(W / 2, yF + 0.1 + hF / 2, F / 2);
+    const PA = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta, yTop = yF + 0.1;
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(W, hF, F), M.futuro); fr.position.set(W / 2, yTop + hF / 2, F / 2);
     const edges = new THREE.LineSegments(new THREE.EdgesGeometry(fr.geometry), new THREE.LineBasicMaterial({ color: 0xc27a3e }));
     edges.position.copy(fr.position);
-    futG.add(fb, fr, edges); root.add(futG);
+    futG.add(fr, edges);
+    const osb = new THREE.MeshLambertMaterial({ color: 0xc9a477 }), oscuro = new THREE.MeshLambertMaterial({ color: 0x3d4247 });
+    const esc = PA && PA.escalera;
+    // Entrepiso con el hueco de la escalera: se arma con hasta 4 tablas alrededor del hueco.
+    const slab = (x0, x1, z0, z1) => { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) futG.add(box(x1 - x0, 0.2, z1 - z0, osb, (x0 + x1) / 2, yF, (z0 + z1) / 2)); };
+    if (esc) {
+      const hx0 = Math.max(0, esc.x - esc.radio - 0.05), hx1 = Math.min(W, esc.x + esc.radio + 0.05);
+      const hz0 = Math.max(0, esc.z - esc.radio - 0.05), hz1 = Math.min(F, esc.z + esc.radio + 0.05);
+      slab(hx1, W, 0, F); slab(0, hx1, 0, hz0); slab(0, hx0, hz0, hz1); slab(0, hx1, hz1, F);
+      // Escalera caracol: un caño central y escalones que giran alrededor, con baranda en hélice.
+      const n = 13, rise = yTop / (n + 1), turn = (300 / n) * Math.PI / 180, rr = esc.radio - 0.06;
+      futG.add(box(0.1, yTop + 0.95, 0.1, oscuro, esc.x, (yTop + 0.95) / 2, esc.z));
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const piv = new THREE.Group(), y = (i + 1) * rise, a = i * turn;
+        piv.position.set(esc.x, y, esc.z); piv.rotation.y = a;
+        piv.add(box(rr, 0.04, 0.3, osb, rr / 2 + 0.04, 0, 0));
+        piv.add(box(0.02, 0.9, 0.02, oscuro, rr + 0.02, 0.45, 0));
+        futG.add(piv);
+        pts.push(new THREE.Vector3(esc.x + Math.cos(a) * (rr + 0.02), y + 0.9, esc.z - Math.sin(a) * (rr + 0.02)));
+      }
+      futG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.02, 6), oscuro));
+    } else slab(0, W, 0, F);
+    if (PA) {
+      for (const f of PA.muebles || []) futG.add(box(f.w, f.h, f.d, new THREE.MeshLambertMaterial({ color: f.c }), f.x + f.w / 2, yTop + (f.y || 0) + f.h / 2, f.z + f.d / 2));
+      // Ventanas de la planta alta: vidrio con marco, sobre la cara del volumen.
+      for (const v of PA.ventanas || []) {
+        const lat = v.lado === 'izquierdo' || v.lado === 'derecho', y0 = yTop + 0.9, h = 1.1, c = v.desde + v.ancho / 2;
+        const wx = lat ? (v.lado === 'izquierdo' ? 0 : W) : c, wz = lat ? c : (v.lado === 'fondo' ? F : 0);
+        const g = new THREE.Group(); g.position.set(wx, y0 + h / 2, wz); if (lat) g.rotation.y = Math.PI / 2;
+        g.add(box(v.ancho, h, 0.03, M.vidrio, 0, 0, 0, false));
+        for (const [w, hh, x, y] of [[v.ancho + 0.08, 0.05, 0, h / 2], [v.ancho + 0.08, 0.05, 0, -h / 2], [0.05, h, -v.ancho / 2, 0], [0.05, h, v.ancho / 2, 0]]) g.add(box(w, hh, 0.06, oscuro, x, y, 0, false));
+        futG.add(g);
+      }
+    }
+    root.add(futG);
     scene.add(root);
     sun.target.position.set(W / 2, 0, -F / 2);
     makeLabels(); panel(); apply();
@@ -331,7 +405,11 @@ if (!window.THREE || !THREE.OrbitControls) {
     const box = $('labels'); box.innerHTML = '';
     labels = D.zonas.map(z => ({ p: new THREE.Vector3(z.x + z.ancho / 2, 0.4, z.z + z.fondo / 2), cls: 'lbl', t: z.nombre, zone: true }));
     labels.push({ p: new THREE.Vector3(D.frente / 2, 0.1, -1.3), cls: 'lbl s', t: 'Frente · calle' });
-    labels.push({ p: new THREE.Vector3(D.frente / 2, D.alturaFrente + 1.6, D.fondo / 2), cls: 'lbl f', t: 'Futura habitación', fut: true });
+    labels.push({ p: new THREE.Vector3(D.frente / 2, D.alturaFrente + 2.9, D.fondo / 2), cls: 'lbl f', t: 'Futura habitación', fut: true });
+    const PAl = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta;
+    if (PAl && PAl.escalera) labels.push({ p: new THREE.Vector3(PAl.escalera.x, 1.3, PAl.escalera.z), cls: 'lbl f', t: 'Escalera caracol', fut: true });
+    const ppl = D.perro === undefined ? EJEMPLO.perro : D.perro;
+    if (ppl) labels.push({ p: new THREE.Vector3(ppl.x, 1.05, ppl.z), cls: 'lbl s', t: 'La perra' });
     if (D.porton) labels.push({ p: new THREE.Vector3(D.porton.desde + D.porton.ancho / 2, D.porton.alto + 0.4, 0), cls: 'lbl s', t: 'Portón actual' });
     for (const l of labels) { l.el = document.createElement('div'); l.el.className = l.cls; l.el.textContent = l.t; box.appendChild(l.el); }
   }
@@ -367,9 +445,10 @@ if (!window.THREE || !THREE.OrbitControls) {
     M.pared.opacity = state.str ? 0.14 : 1; M.pared.depthWrite = !state.str;
     studsG.visible = state.str;
     futG.visible = state.fut; extraRollizos.visible = state.fut;
+    for (const c of root.children) if (c.userData.soloHoy) c.visible = !state.fut;
     $('b3d').setAttribute('aria-pressed', !state.plan); $('bplan').setAttribute('aria-pressed', state.plan);
     $('broof').setAttribute('aria-pressed', roofOn); $('bstr').setAttribute('aria-pressed', state.str); $('bfut').setAttribute('aria-pressed', state.fut);
-    for (const l of labels) l.hide = (l.zone && roofOn) || (l.fut && !state.fut);
+    for (const l of labels) { l.hide = (l.zone && roofOn) || (l.fut && !state.fut); if (l.zone) l.el.textContent = state.fut ? l.t.replace(' y cama', '') : l.t; }
   }
 
   $('b3d').onclick = () => { state.plan = false; apply(); view3d(); };
@@ -377,6 +456,12 @@ if (!window.THREE || !THREE.OrbitControls) {
   $('broof').onclick = () => { state.roof = !(state.roof && !state.plan && !state.fut); if (state.roof) { state.plan = false; state.fut = false; } apply(); };
   $('bstr').onclick = () => { state.str = !state.str; apply(); };
   $('bfut').onclick = () => { state.fut = !state.fut; if (state.fut) { state.plan = false; goTo(P(D.frente / 2 + 8 * K(), 6 + 4 * K(), -9 * K()), P(D.frente / 2, 2.4, D.fondo / 2)); } apply(); };
+  $('bdog').onclick = () => {
+    const pp = D.perro === undefined ? EJEMPLO.perro : D.perro, g = D.porton;
+    const tx = pp ? pp.x : (g ? g.desde + g.ancho / 2 : D.frente / 2), tz = pp ? pp.z : 0;
+    state.plan = false; apply();
+    goTo(P(tx - 2.3, 2.6, tz + 4.0), P(tx + 0.4, 0.6, tz - 0.3));
+  };
   $('zones').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const z = D.zonas[+b.dataset.i]; if (!z) return;
