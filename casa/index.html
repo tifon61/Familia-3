@@ -58,7 +58,39 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .msg{font-size:14px;color:var(--mut)}
 .small{font-size:13px;color:var(--mut)}
-@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.notes{grid-template-columns:minmax(0,1fr)}}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.compras{margin-top:30px;scroll-margin-top:16px}
+.chead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.chead h2{font-size:clamp(22px,2.6vw,28px);margin:0}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);text-decoration:none;font-size:14px}
+.tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:14px 0 8px;background:var(--panel)}
+.tot>div{padding:10px 14px;border-right:1px solid var(--line)}
+.tot>div:last-child{border-right:0}
+.tot b{display:block;font-size:22px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tot span{font-size:13px;color:var(--mut)}
+.tot .bar{margin-top:6px}
+.cbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:10px 0 14px}
+.filt{display:flex;gap:6px;flex-wrap:wrap}
+.estado{font-size:14px;color:var(--mut);margin:0}
+.estado.err{color:light-dark(#b3261e,#f2b8b5)}
+.pin{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--acc);border-radius:10px;margin-bottom:14px}
+.pin[hidden]{display:none}
+.pin input{font:inherit;min-height:40px;width:9em;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.etapas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;align-items:start}
+.et header{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline;padding-bottom:8px}
+.et h3{font-size:16px;margin:0}
+.et header span{font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.et header .bar{grid-column:1/-1;height:6px}
+.et ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.et label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.et input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);cursor:pointer}
+.et b{font-weight:500}
+.et li.ok b{text-decoration:line-through;color:var(--mut)}
+.et small{display:block;color:var(--mut);font-size:13px}
+.et em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vacio{color:var(--mut)}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.notes{grid-template-columns:minmax(0,1fr)}.etapas{grid-template-columns:minmax(0,1fr)}.tot{grid-template-columns:1fr 1fr}.tot>div:nth-child(2){border-right:0}.tot>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:600px){.view{min-height:430px}button{font-size:13px;padding:0 11px}}
 </style>
 </head>
@@ -78,6 +110,7 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
         <button id="broof" aria-pressed="true">Techo</button>
         <button id="bstr" aria-pressed="false">Estructura</button>
         <button id="bfut" aria-pressed="false">Planta alta futura</button>
+        <button id="bter">Terreno</button>
       </div>
       <div class="hint">Plano de ejemplo: las medidas se cambian abajo, en «Editar el plano».</div>
     </div>
@@ -87,17 +120,52 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
         <h2>Sectores</h2>
         <ul class="zones" id="zones"></ul>
       </div>
-      <a class="cta" href="https://docs.google.com/spreadsheets/d/1b9Ezb6ugpaN_PbfXZ0MfKUZ0p9Ztd0GfkbO8XtlQohc/edit" target="_blank" rel="noopener">Abrir la planilla en Google Sheets</a>
-      <p class="small" style="margin:0">La planilla calcula unos $ 19,4 millones de presupuesto orientativo y muestra el avance a medida que se tildan las compras.</p>
+      <div>
+        <h2>Compras</h2>
+        <div class="bar"><i id="sBar"></i></div>
+        <p class="small" id="sMini" style="margin:6px 0 0">Cargando la planilla…</p>
+      </div>
+      <a class="cta" href="#compras">Ver y tildar las compras</a>
     </aside>
   </div>
+
+  <section class="compras" id="compras" aria-labelledby="cTit">
+    <div class="chead">
+      <h2 id="cTit">Compras de la obra</h2>
+      <div class="filt">
+        <button id="cRec" type="button">Actualizar</button>
+        <a class="btn" href="https://docs.google.com/spreadsheets/d/1b9Ezb6ugpaN_PbfXZ0MfKUZ0p9Ztd0GfkbO8XtlQohc/edit" target="_blank" rel="noopener">Abrir en Google Sheets</a>
+      </div>
+    </div>
+    <div class="tot" id="cTot">
+      <div><b id="tTotal">–</b><span>presupuesto</span></div>
+      <div><b id="tComp">–</b><span>ya comprado</span></div>
+      <div><b id="tFalta">–</b><span>falta comprar</span></div>
+      <div><b id="tPct">–</b><span id="tCant">avance</span><div class="bar"><i id="tBar"></i></div></div>
+    </div>
+    <div class="cbar">
+      <div class="filt" role="group" aria-label="Filtrar">
+        <button type="button" data-f="todo" aria-pressed="true">Todo</button>
+        <button type="button" data-f="falta" aria-pressed="false">Falta comprar</button>
+        <button type="button" data-f="ok" aria-pressed="false">Comprado</button>
+      </div>
+      <p class="estado" id="cEstado" role="status">Cargando la planilla…</p>
+    </div>
+    <form class="pin" id="cPinF" hidden>
+      <label for="cPin">Para tildar desde acá escribí el PIN de la obra:</label>
+      <input id="cPin" type="password" inputmode="numeric" autocomplete="off">
+      <button type="submit">Guardar PIN</button>
+      <span class="small">Queda guardado solo en este navegador.</span>
+    </form>
+    <div class="etapas" id="cList"></div>
+  </section>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
   <div class="notes">
     <div><h3>Rollizos pensados para dos plantas</h3><p>Los 6 rollizos de 6 m quedan para colgar después la habitación de arriba, también de 12,5 m². Las fundaciones y las secciones las tiene que calcular un ingeniero contando ese peso desde ahora.</p></div>
     <div><h3>Techo a un agua, caída al frente</h3><p>Atrás mide 2,90 m y adelante 2,60 m: una pendiente del 12 %, apta para chapa trapezoidal. La canaleta va en el frente, donde cae el agua.</p></div>
-    <div><h3>Lo que todavía falta definir</h3><p>La escalera a la planta alta conviene que sea exterior, por un lateral: adentro se comería 2,7 m² de los 12,5. Y hay que consultar en el municipio si piden retiro desde la vereda.</p></div>
+    <div><h3>Lo que todavía falta definir</h3><p>En el modelo la escalera a la planta alta es caracol, en el rincón del sofá: ocupa unos 2 m². Una exterior, por un lateral, no le saca lugar a la planta baja. Y hay que consultar en el municipio si piden retiro desde la vereda.</p></div>
   </div>
   <details>
     <summary>Editar el plano (medidas, aberturas y muebles)</summary>
@@ -112,7 +180,7 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const KEY = 'monoambiente-plano-v5';
+const KEY = 'monoambiente-plano-v6';
 const EJEMPLO = {
   frente: 5, fondo: 2.5, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
@@ -131,6 +199,9 @@ const EJEMPLO = {
       { n: 'Ropero', x: 4.38, z: 0.9, w: 0.55, d: 1.4, h: 2.0, c: '#c9b79c' }
     ]
   },
+  // Terreno completo (x desde el borde izquierdo del portón, z desde la vereda) y la casa de atrás, solo como volumen.
+  terreno: { desde: -5, ancho: 10, fondo: 20 },
+  casaPapa: { x: 0, z: 13, ancho: 5, largo: 7, altura: 2.6, cumbrera: 3.8 },
   muros: [
     { nombre: 'Frente', a: [0,0], b: [5,0], espesor: 0.15, exterior: true, aberturas: [
       { tipo: 'ventana', desde: 0.6, ancho: 1.0 }, { tipo: 'entrada', desde: 2.65, ancho: 0.8 } ] },
@@ -202,7 +273,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   sun.position.set(-6, 14, 9);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
+  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15 });
   scene.add(hemi, sun, sun.target);
 
   const css = v => { probe.style.background = `var(${v})`; return new THREE.Color(getComputedStyle(probe).backgroundColor); };
@@ -338,6 +409,29 @@ if (!window.THREE || !THREE.OrbitControls) {
       for (let i = 0; i < 2; i++) root.add(box(gw / 2 - 0.04, alto - 0.1, 0.05, hoja, gx + gw / 4 + i * gw / 2, alto / 2, 0));
       for (const x of [desde, gx, gx + gw, desde + ancho]) root.add(box(0.1, alto + 0.2, 0.1, cerco, x, (alto + 0.2) / 2, 0));
     }
+    // Terreno: borde marcado en el piso y la casa de atrás, solo como volumen a dos aguas.
+    const TT = D.terreno === undefined ? EJEMPLO.terreno : D.terreno;
+    if (TT) {
+      const borde = new THREE.MeshLambertMaterial({ color: 0xf1ede4 });
+      const x0 = TT.desde, x1 = TT.desde + TT.ancho, L = TT.fondo;
+      root.add(box(TT.ancho, 0.06, 0.08, borde, (x0 + x1) / 2, 0.03, L));
+      for (const x of [x0, x1]) root.add(box(0.08, 0.06, L, borde, x, 0.03, L / 2));
+    }
+    const CP = D.casaPapa === undefined ? EJEMPLO.casaPapa : D.casaPapa;
+    if (CP) {
+      const w = CP.ancho, h = CP.altura, rid = CP.cumbrera, g = new THREE.Group();
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0); sh.lineTo(w, 0); sh.lineTo(w, h); sh.lineTo(w / 2, rid); sh.lineTo(0, h); sh.closePath();
+      const cuerpo = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: CP.largo, bevelEnabled: false }), new THREE.MeshLambertMaterial({ color: 0xd9d1c3 }));
+      cuerpo.castShadow = cuerpo.receiveShadow = true; g.add(cuerpo);
+      const tej = new THREE.MeshLambertMaterial({ color: 0x9a5b3c }), a = Math.atan((rid - h) / (w / 2)), al = 0.3;
+      const len = (w / 2 + al) / Math.cos(a), cx = (w / 2 - al) / 2, cy = (rid + h - al * Math.tan(a)) / 2 + 0.04;
+      for (const sgn of [1, -1]) {
+        const t = box(len, 0.05, CP.largo + 0.4, tej, sgn > 0 ? cx : w - cx, cy, CP.largo / 2);
+        t.rotation.z = sgn * a; g.add(t);
+      }
+      g.position.set(CP.x, 0, CP.z); root.add(g);
+    }
     // Techo a un agua: vigas perimetrales, cabios cada ~60 cm, chapa con alero de 60 cm y canaleta.
     // tf(z) da la altura del techo; sirve para el techo de hoy y para el de la planta alta.
     const makeRoof = tf => {
@@ -403,7 +497,7 @@ if (!window.THREE || !THREE.OrbitControls) {
     }
     root.add(futG);
     scene.add(root);
-    sun.target.position.set(W / 2, 0, -F / 2);
+    sun.target.position.set(W / 2, 0, -7);
     makeLabels(); panel(); apply();
   }
 
@@ -417,6 +511,11 @@ if (!window.THREE || !THREE.OrbitControls) {
     if (PAl && PAl.escalera) labels.push({ p: new THREE.Vector3(PAl.escalera.x, 1.3, PAl.escalera.z), cls: 'lbl f', t: 'Escalera caracol', fut: true, inside: true });
     const ppl = D.perro === undefined ? EJEMPLO.perro : D.perro;
     if (ppl) labels.push({ p: new THREE.Vector3(ppl.x, 1.05, ppl.z), cls: 'lbl s', t: ppl.nombre || 'India' });
+    const CPl = D.casaPapa === undefined ? EJEMPLO.casaPapa : D.casaPapa;
+    if (CPl) {
+      const gap = CPl.z - D.fondo;
+      if (gap > 0.5) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho / 2, 0.1, D.fondo + gap / 2 + 1.2), cls: 'lbl s', t: 'Patio libre: ' + fmt(gap) + ' m' });
+    }
     if (D.porton) labels.push({ p: new THREE.Vector3(D.porton.desde + D.porton.ancho / 2, D.porton.alto + 0.4, 0), cls: 'lbl s', t: 'Portón actual' });
     for (const l of labels) { l.el = document.createElement('div'); l.el.className = l.cls; l.el.textContent = l.t; box.appendChild(l.el); }
   }
@@ -465,6 +564,13 @@ if (!window.THREE || !THREE.OrbitControls) {
   $('broof').onclick = () => { state.roof = !(state.roof && !state.plan); if (state.roof) state.plan = false; apply(); };
   $('bstr').onclick = () => { state.str = !state.str; apply(); };
   $('bfut').onclick = () => { state.fut = !state.fut; if (state.fut) { state.plan = false; state.roof = true; goTo(P(D.frente / 2 + 8 * K(), 6 + 4 * K(), -9 * K()), P(D.frente / 2, 2.4, D.fondo / 2)); } apply(); };
+  // Vista de todo el terreno desde arriba y en diagonal.
+  $('bter').onclick = () => {
+    const TT = D.terreno === undefined ? EJEMPLO.terreno : D.terreno; if (!TT) return;
+    state.plan = false; apply();
+    const cx = TT.desde + TT.ancho / 2, cz = TT.fondo / 2, s = Math.max(TT.ancho, TT.fondo);
+    goTo(P(cx + 0.55 * s, 1.05 * s, cz - 0.95 * s), P(cx, 0, cz));
+  };
   $('zones').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const z = D.zonas[+b.dataset.i]; if (!z) return;
@@ -519,6 +625,103 @@ if (!window.THREE || !THREE.OrbitControls) {
   requestAnimationFrame(loop);
 }
 }
+</script>
+<script>
+// Compras: lee la planilla de Google a través del Apps Script y permite tildar desde la página.
+(() => {
+  const API = 'https://script.google.com/macros/s/AKfycbwWmZFKxgubHVF1Usux1KLT84wEzbZpl7cTy9VNSvfgvws-IQZunC7j9SVPj_Cv42wfkg/exec';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const plata = n => '$ ' + Math.round(n).toLocaleString('es-AR');
+  const millones = n => '$ ' + (n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' M';
+  // localStorage puede fallar (modo privado o iframe); en ese caso el PIN queda solo en memoria.
+  let pinMem = null;
+  const pinGet = () => { try { return localStorage.getItem('casa-pin') || pinMem; } catch (e) { return pinMem; } };
+  const pinSet = v => { pinMem = v; try { v ? localStorage.setItem('casa-pin', v) : localStorage.removeItem('casa-pin'); } catch (e) {} };
+
+  let items = [], filtro = 'todo';
+  const guardando = new Set();
+  const estado = (t, err) => { const e = $('cEstado'); e.textContent = t; e.classList.toggle('err', !!err); };
+
+  function pintar() {
+    const total = items.reduce((s, i) => s + i.subtotal, 0);
+    const comp = items.reduce((s, i) => s + (i.comprado ? i.subtotal : 0), 0);
+    const n = items.filter(i => i.comprado).length, pct = total ? comp / total * 100 : 0;
+    $('tTotal').textContent = plata(total); $('tComp').textContent = plata(comp); $('tFalta').textContent = plata(total - comp);
+    $('tPct').textContent = Math.round(pct) + ' %'; $('tCant').textContent = n + ' de ' + items.length + ' ítems';
+    $('tBar').style.width = $('sBar').style.width = pct + '%';
+    $('sMini').textContent = millones(comp) + ' comprado de ' + millones(total) + ' · ' + Math.round(pct) + ' %';
+
+    // Agrupa por etapa, respetando el orden de la planilla.
+    const grupos = new Map();
+    for (const it of items) { if (!grupos.has(it.etapa)) grupos.set(it.etapa, []); grupos.get(it.etapa).push(it); }
+    let html = '';
+    for (const [etapa, lista] of grupos) {
+      const t = lista.reduce((s, i) => s + i.subtotal, 0), c = lista.reduce((s, i) => s + (i.comprado ? i.subtotal : 0), 0);
+      const vis = lista.filter(i => filtro === 'todo' || (filtro === 'ok') === i.comprado);
+      if (!vis.length) continue;
+      html += `<section class="et"><header><h3>${esc(etapa || 'Sin etapa')}</h3><span>${plata(c)} de ${plata(t)}</span>` +
+        `<div class="bar"><i style="width:${t ? c / t * 100 : 0}%"></i></div></header><ul>` +
+        vis.map(i => `<li class="${i.comprado ? 'ok' : ''}"><label><input type="checkbox" data-fila="${i.fila}"${i.comprado ? ' checked' : ''}${guardando.has(i.fila) ? ' disabled' : ''}>` +
+          `<span><b>${esc(i.item)}</b><small>${esc(i.cantidad.toLocaleString('es-AR'))} ${esc(i.unidad)}${i.notas ? ' · ' + esc(i.notas) : ''}</small></span>` +
+          `<em>${plata(i.subtotal)}</em></label></li>`).join('') + '</ul></section>';
+    }
+    $('cList').innerHTML = html || `<p class="vacio">${filtro === 'ok' ? 'Todavía no hay nada tildado.' : '¡Está todo comprado!'}</p>`;
+  }
+
+  async function cargar() {
+    estado('Cargando la planilla…');
+    try {
+      const r = await fetch(API + '?t=' + Date.now());
+      const d = await r.json();
+      if (d.error) throw new Error(d.error);
+      items = d.items; pintar();
+      estado('Al día con la planilla · ' + new Date(d.actualizado).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }));
+    } catch (e) {
+      $('sMini').textContent = 'No se pudo leer la planilla.';
+      estado('No se pudo leer la planilla. Probá «Actualizar» o abrila en Google Sheets.', true);
+    }
+  }
+
+  function pedirPin(texto) {
+    $('cPinF').hidden = false; $('cPin').value = ''; $('cPin').focus();
+    if (texto) estado(texto, true);
+  }
+
+  async function marcar(fila, valor) {
+    const it = items.find(i => i.fila === fila); if (!it) return;
+    const pin = pinGet();
+    if (!pin) { pintar(); pedirPin('Primero escribí el PIN para poder tildar.'); return; }
+    it.comprado = valor; guardando.add(fila); pintar();   // se ve al instante; si falla, se vuelve atrás
+    estado('Guardando en la planilla…');
+    try {
+      // text/plain evita la consulta previa (CORS preflight) que Apps Script no responde.
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, fila, comprado: valor }) });
+      const d = await r.json();
+      if (d.error === 'pin') { pinSet(null); throw Object.assign(new Error('PIN incorrecto'), { pin: true }); }
+      if (d.error) throw new Error(d.error);
+      guardando.delete(fila); items = d.items; pintar();
+      estado((valor ? 'Tildado: ' : 'Destildado: ') + it.item + ' ✓');
+    } catch (e) {
+      guardando.delete(fila); it.comprado = !valor; pintar();
+      if (e.pin) pedirPin('El PIN no es correcto: escribilo de nuevo.');
+      else estado('No se pudo guardar (' + e.message + '). Revisá la conexión y probá de nuevo.', true);
+    }
+  }
+
+  $('cList').addEventListener('change', e => { const cb = e.target.closest('input[data-fila]'); if (cb) marcar(+cb.dataset.fila, cb.checked); });
+  $('cPinF').addEventListener('submit', e => {
+    e.preventDefault(); const v = $('cPin').value.trim(); if (!v) return;
+    pinSet(v); $('cPinF').hidden = true; estado('PIN guardado. Ya podés tildar.');
+  });
+  document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
+    filtro = b.dataset.f;
+    document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    pintar();
+  }));
+  $('cRec').addEventListener('click', cargar);
+  cargar();
+})();
 </script>
 </body>
 </html>
