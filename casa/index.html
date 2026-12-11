@@ -112,13 +112,13 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const KEY = 'monoambiente-plano-v2';
+const KEY = 'monoambiente-plano-v3';
 const EJEMPLO = {
   frente: 5, fondo: 2.5, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
   perro: { nombre: 'India', x: -1.0, z: 0.7, giro: 20 },
   plantaAlta: {
-    escalera: { x: 0.85, z: 1.75, radio: 0.7 },
+    escalera: { x: 0.85, z: 0.8, radio: 0.7 },
     ventanas: [
       { lado: 'frente', desde: 1.9, ancho: 1.2 }, { lado: 'frente', desde: 3.4, ancho: 1.2 },
       { lado: 'izquierdo', desde: 0.2, ancho: 0.7 }
@@ -133,10 +133,10 @@ const EJEMPLO = {
   },
   muros: [
     { nombre: 'Frente', a: [0,0], b: [5,0], espesor: 0.15, exterior: true, aberturas: [
-      { tipo: 'puertaventana', desde: 0.3, ancho: 1.5 }, { tipo: 'entrada', desde: 3.9, ancho: 0.8 } ] },
+      { tipo: 'ventana', desde: 0.6, ancho: 1.0 }, { tipo: 'entrada', desde: 3.9, ancho: 0.8 } ] },
     { nombre: 'Lateral derecho', a: [5,0], b: [5,2.5], espesor: 0.15, exterior: true, aberturas: [] },
     { nombre: 'Fondo', a: [5,2.5], b: [0,2.5], espesor: 0.15, exterior: true, aberturas: [
-      { tipo: 'ventiluz', desde: 0.3, ancho: 0.5 }, { tipo: 'ventana', desde: 1.45, ancho: 1.0 } ] },
+      { tipo: 'ventiluz', desde: 0.3, ancho: 0.5 }, { tipo: 'ventana', desde: 1.45, ancho: 1.0 }, { tipo: 'puertaventana', desde: 3.2, ancho: 1.5 } ] },
     { nombre: 'Lateral izquierdo', a: [0,2.5], b: [0,0], espesor: 0.15, exterior: true, aberturas: [] },
     { nombre: 'Tabique baño', a: [3.6,0.9], b: [3.6,2.5], espesor: 0.1, aberturas: [] },
     { nombre: 'Tabique ingreso', a: [3.6,0.9], b: [5,0.9], espesor: 0.1, aberturas: [
@@ -150,10 +150,10 @@ const EJEMPLO = {
     { nombre: 'Baño', x: 3.6, z: 0.9, ancho: 1.4, fondo: 1.6, color: '#a9cfd3' }
   ],
   muebles: [
-    { n: 'Sofá cama', x: 0.1, z: 1.6, w: 1.9, d: 0.85, h: 0.8, c: '#5b7083', soloHoy: true },
-    { n: 'Estante de TV', x: 0.08, z: 0.35, w: 0.35, d: 1.0, h: 0.5, c: '#6b5847' },
-    { n: 'TV', x: 0.12, z: 0.45, w: 0.05, d: 0.8, h: 0.5, y: 0.6, c: '#1d1f22' },
-    { n: 'Alfombra', x: 0.5, z: 0.4, w: 1.4, d: 1.1, h: 0.02, c: '#cfc0a8' },
+    { n: 'Sofá cama', x: 0.1, z: 0.1, w: 1.9, d: 0.85, h: 0.8, c: '#5b7083', soloHoy: true },
+    { n: 'Estante de TV', x: 0.08, z: 1.35, w: 0.35, d: 0.95, h: 0.5, c: '#6b5847' },
+    { n: 'TV', x: 0.12, z: 1.42, w: 0.05, d: 0.8, h: 0.5, y: 0.6, c: '#1d1f22' },
+    { n: 'Alfombra', x: 0.55, z: 1.05, w: 1.3, d: 1.0, h: 0.02, c: '#cfc0a8', soloHoy: true },
     { n: 'Ropero angosto', x: 1.95, z: 0.08, w: 1.0, d: 0.55, h: 2.0, c: '#c9b79c' },
     { n: 'Mesa rebatible', x: 2.3, z: 1.1, w: 0.6, d: 0.7, h: 0.75, c: '#a87a52' },
     { n: 'Silla', x: 1.8, z: 1.15, w: 0.42, d: 0.42, h: 0.46, c: '#3f4a52' },
@@ -404,6 +404,7 @@ if (!window.THREE || !THREE.OrbitControls) {
     const box = $('labels'); box.innerHTML = '';
     labels = D.zonas.map(z => ({ p: new THREE.Vector3(z.x + z.ancho / 2, 0.4, z.z + z.fondo / 2), cls: 'lbl', t: z.nombre, zone: true }));
     labels.push({ p: new THREE.Vector3(D.frente / 2, 0.1, -1.3), cls: 'lbl s', t: 'Frente · calle' });
+    labels.push({ p: new THREE.Vector3(D.frente / 2, 0.1, D.fondo + 1.3), cls: 'lbl s', t: 'Patio trasero' });
     labels.push({ p: new THREE.Vector3(D.frente / 2, D.alturaFrente + 2.9, D.fondo / 2), cls: 'lbl f', t: 'Futura habitación', fut: true });
     const PAl = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta;
     if (PAl && PAl.escalera) labels.push({ p: new THREE.Vector3(PAl.escalera.x, 1.3, PAl.escalera.z), cls: 'lbl f', t: 'Escalera caracol', fut: true });
