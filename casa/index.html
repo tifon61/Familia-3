@@ -90,7 +90,36 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 .et small{display:block;color:var(--mut);font-size:13px}
 .et em{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
 .vacio{color:var(--mut)}
-@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.notes{grid-template-columns:minmax(0,1fr)}.etapas{grid-template-columns:minmax(0,1fr)}.tot{grid-template-columns:1fr 1fr}.tot>div:nth-child(2){border-right:0}.tot>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.p-alta{--p:#d0503a}.p-media{--p:#d9a12a}.p-baja{--p:#5f9a6e}
+.pri{min-height:30px;padding:0 10px 0 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid color-mix(in srgb,var(--p) 55%,transparent);background:color-mix(in srgb,var(--p) 16%,transparent);color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pri::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--p)}
+.pri:hover{background:color-mix(in srgb,var(--p) 28%,transparent)}
+.et li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:start;padding:8px 2px 8px 10px;border-bottom:1px solid var(--line);border-left:4px solid var(--e,var(--line));transition:background .3s}
+.et label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:0;border:0;cursor:pointer}
+.et li.ok{border-left-color:var(--line)}
+.et li.ok .pri{opacity:.5}
+.et em{padding-top:2px}
+.der{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--e);margin-right:5px;vertical-align:0}
+.et header.p{border-top:4px solid var(--p);padding-top:8px}
+.et header .bar i{background:var(--e,var(--acc))}
+.et header.p .bar i{background:var(--p)}
+.etapas.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.prox{margin:4px 0 6px}
+.prox:empty{display:none}
+.prox h3{font-size:15px;margin:0 0 8px;color:var(--mut);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:12px;border-radius:10px;border:1px solid var(--line);border-top:4px solid var(--e);background:var(--panel);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgb(0 0 0 / .08)}
+.card input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc)}
+.card b{font-weight:600;line-height:1.3}
+.card small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.card .pri{grid-column:2;justify-self:start;margin-top:6px;pointer-events:none}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.025);background:color-mix(in srgb,var(--acc) 16%,transparent)}100%{transform:scale(1)}}
+.pop{animation:pop .6s ease}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.bar i,.card{transition:none}}
+@media(max-width:1100px){.etapas.tres{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.etapas.tres,.cards{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.notes{grid-template-columns:minmax(0,1fr)}.etapas{grid-template-columns:minmax(0,1fr)}.tot{grid-template-columns:1fr 1fr}.tot>div:nth-child(2){border-right:0}.tot>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:600px){.view{min-height:430px}button{font-size:13px;padding:0 11px}}
 </style>
 </head>
@@ -143,7 +172,12 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
       <div><b id="tFalta">–</b><span>falta comprar</span></div>
       <div><b id="tPct">–</b><span id="tCant">avance</span><div class="bar"><i id="tBar"></i></div></div>
     </div>
+    <div class="prox" id="cProx"></div>
     <div class="cbar">
+      <div class="filt" role="group" aria-label="Ordenar">
+        <button type="button" data-v="prio" aria-pressed="true">Por prioridad</button>
+        <button type="button" data-v="etapa" aria-pressed="false">Por etapa</button>
+      </div>
       <div class="filt" role="group" aria-label="Filtrar">
         <button type="button" data-f="todo" aria-pressed="true">Todo</button>
         <button type="button" data-f="falta" aria-pressed="false">Falta comprar</button>
@@ -634,21 +668,47 @@ if (!window.THREE || !THREE.OrbitControls) {
 }
 </script>
 <script>
-// Compras: lee la planilla de Google a través del Apps Script y permite tildar desde la página.
+// Compras: lee la planilla de Google a través del Apps Script y permite tildar y priorizar desde la página.
 (() => {
   const API = 'https://script.google.com/macros/s/AKfycbwWmZFKxgubHVF1Usux1KLT84wEzbZpl7cTy9VNSvfgvws-IQZunC7j9SVPj_Cv42wfkg/exec';
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const plata = n => '$ ' + Math.round(n).toLocaleString('es-AR');
   const millones = n => '$ ' + (n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' M';
-  // localStorage puede fallar (modo privado o iframe); en ese caso el PIN queda solo en memoria.
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   let pinMem = null;
-  const pinGet = () => { try { return localStorage.getItem('casa-pin') || pinMem; } catch (e) { return pinMem; } };
-  const pinSet = v => { pinMem = v; try { v ? localStorage.setItem('casa-pin', v) : localStorage.removeItem('casa-pin'); } catch (e) {} };
+  const pinGet = () => store.get('casa-pin') || pinMem;
+  const pinSet = v => { pinMem = v; store.set('casa-pin', v); };
 
-  let items = [], filtro = 'todo';
-  const guardando = new Set();
+  // Un color por etapa, para reconocerlas de un vistazo.
+  const COLOR_ETAPA = {
+    'Proyecto y permisos': '#7a6fb0', 'Fundaciones': '#8a8f96', 'Estructura de rollizos': '#9a6a3e', 'Muros y cerramiento': '#c9a046',
+    'Techo': '#5d7f99', 'Instalación eléctrica': '#e0b400', 'Agua y cloacas': '#3f9bb5', 'Aberturas': '#6d9a5b', 'Terminaciones': '#c07a9a',
+    'Baño': '#4fb3ad', 'Kitchenette': '#d9774a', 'Sector dormitorio': '#8d7bd1', 'Living / comedor': '#b8925a'
+  };
+  const PALETA = ['#7a6fb0', '#c9a046', '#3f9bb5', '#d9774a', '#6d9a5b', '#c07a9a', '#5d7f99'];
+  const colorDe = etapa => COLOR_ETAPA[etapa] || PALETA[[...etapa].reduce((s, c) => s + c.charCodeAt(0), 0) % PALETA.length];
+
+  // Prioridad: la de la planilla (columna I); si está vacía, sale del orden de obra.
+  const PRIOS = [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']];
+  const NOMBRE = Object.fromEntries(PRIOS), SIG = { alta: 'media', media: 'baja', baja: 'alta' };
+  const ALTA = ['Proyecto y permisos', 'Fundaciones', 'Estructura de rollizos'];
+  const BAJA = ['Terminaciones', 'Baño', 'Kitchenette', 'Sector dormitorio', 'Living / comedor'];
+  const norm = v => { v = String(v == null ? '' : v).trim().toLowerCase(); return NOMBRE[v] ? v : ''; };
+  let local = {}; try { local = JSON.parse(store.get('casa-prio')) || {}; } catch (e) {}
+  let items = [], filtro = 'todo', vista = store.get('casa-vista') || 'prio', srvPrio = false, orden = new Map();
+  const guardando = new Set(), recien = new Set();
+  const prioDe = it => norm(srvPrio ? it.prioridad : local[it.fila]) || (ALTA.includes(it.etapa) ? 'alta' : BAJA.includes(it.etapa) ? 'baja' : 'media');
+  const rango = { alta: 0, media: 1, baja: 2 };
+  const urgencia = (a, b) => rango[prioDe(a)] - rango[prioDe(b)] || orden.get(a.etapa) - orden.get(b.etapa) || a.fila - b.fila;
   const estado = (t, err) => { const e = $('cEstado'); e.textContent = t; e.classList.toggle('err', !!err); };
+
+  const fila = (i, conEtapa) => `<li class="${i.comprado ? 'ok' : ''}${recien.has(i.fila) ? ' pop' : ''}" style="--e:${colorDe(i.etapa)}">` +
+    `<label><input type="checkbox" data-fila="${i.fila}"${i.comprado ? ' checked' : ''}${guardando.has(i.fila) ? ' disabled' : ''}>` +
+    `<span><b>${esc(i.item)}</b><small>${conEtapa ? `<i class="dot"></i>${esc(i.etapa)} · ` : ''}${esc(i.cantidad.toLocaleString('es-AR'))} ${esc(i.unidad)}${i.notas ? ' · ' + esc(i.notas) : ''}</small></span></label>` +
+    `<span class="der"><em>${plata(i.subtotal)}</em>` +
+    `<button type="button" class="pri p-${prioDe(i)}" data-prio="${i.fila}" title="Tocá para cambiar la prioridad">${NOMBRE[prioDe(i)]}</button></span></li>`;
+  const pasa = i => filtro === 'todo' || (filtro === 'ok') === i.comprado;
 
   function pintar() {
     const total = items.reduce((s, i) => s + i.subtotal, 0);
@@ -658,22 +718,41 @@ if (!window.THREE || !THREE.OrbitControls) {
     $('tPct').textContent = Math.round(pct) + ' %'; $('tCant').textContent = n + ' de ' + items.length + ' ítems';
     $('tBar').style.width = $('sBar').style.width = pct + '%';
     $('sMini').textContent = millones(comp) + ' comprado de ' + millones(total) + ' · ' + Math.round(pct) + ' %';
+    orden = new Map(); for (const i of items) if (!orden.has(i.etapa)) orden.set(i.etapa, orden.size);
 
-    // Agrupa por etapa, respetando el orden de la planilla.
-    const grupos = new Map();
-    for (const it of items) { if (!grupos.has(it.etapa)) grupos.set(it.etapa, []); grupos.get(it.etapa).push(it); }
+    // Lo próximo: las 4 compras más urgentes que faltan.
+    const prox = items.filter(i => !i.comprado).sort(urgencia).slice(0, 4);
+    $('cProx').innerHTML = prox.length ? '<h3>Lo próximo para comprar</h3><div class="cards">' + prox.map(i =>
+      `<label class="card" style="--e:${colorDe(i.etapa)}"><input type="checkbox" data-fila="${i.fila}"${guardando.has(i.fila) ? ' disabled' : ''}>` +
+      `<span><b>${esc(i.item)}</b><small><i class="dot"></i>${esc(i.etapa)} · ${plata(i.subtotal)}</small></span>` +
+      `<span class="pri p-${prioDe(i)}">${NOMBRE[prioDe(i)]}</span></label>`).join('') + '</div>' : '';
+
     let html = '';
-    for (const [etapa, lista] of grupos) {
-      const t = lista.reduce((s, i) => s + i.subtotal, 0), c = lista.reduce((s, i) => s + (i.comprado ? i.subtotal : 0), 0);
-      const vis = lista.filter(i => filtro === 'todo' || (filtro === 'ok') === i.comprado);
-      if (!vis.length) continue;
-      html += `<section class="et"><header><h3>${esc(etapa || 'Sin etapa')}</h3><span>${plata(c)} de ${plata(t)}</span>` +
-        `<div class="bar"><i style="width:${t ? c / t * 100 : 0}%"></i></div></header><ul>` +
-        vis.map(i => `<li class="${i.comprado ? 'ok' : ''}"><label><input type="checkbox" data-fila="${i.fila}"${i.comprado ? ' checked' : ''}${guardando.has(i.fila) ? ' disabled' : ''}>` +
-          `<span><b>${esc(i.item)}</b><small>${esc(i.cantidad.toLocaleString('es-AR'))} ${esc(i.unidad)}${i.notas ? ' · ' + esc(i.notas) : ''}</small></span>` +
-          `<em>${plata(i.subtotal)}</em></label></li>`).join('') + '</ul></section>';
+    if (vista === 'prio') {
+      for (const [k, t] of PRIOS) {
+        const todos = items.filter(i => prioDe(i) === k), vis = todos.filter(pasa).sort((a, b) => a.comprado - b.comprado || urgencia(a, b));
+        if (!vis.length) continue;
+        const falta = todos.reduce((s, i) => s + (i.comprado ? 0 : i.subtotal), 0), tt = todos.reduce((s, i) => s + i.subtotal, 0);
+        html += `<section class="et"><header class="p p-${k}"><h3>Prioridad ${t.toLowerCase()}</h3><span>${todos.filter(i => !i.comprado).length} por comprar · ${plata(falta)}</span>` +
+          `<div class="bar"><i style="width:${tt ? (tt - falta) / tt * 100 : 0}%"></i></div></header><ul>${vis.map(i => fila(i, true)).join('')}</ul></section>`;
+      }
+    } else {
+      for (const etapa of orden.keys()) {
+        const lista = items.filter(i => i.etapa === etapa), vis = lista.filter(pasa);
+        if (!vis.length) continue;
+        const t = lista.reduce((s, i) => s + i.subtotal, 0), c = lista.reduce((s, i) => s + (i.comprado ? i.subtotal : 0), 0);
+        html += `<section class="et" style="--e:${colorDe(etapa)}"><header><h3><i class="dot"></i>${esc(etapa || 'Sin etapa')}</h3><span>${plata(c)} de ${plata(t)}</span>` +
+          `<div class="bar"><i style="width:${t ? c / t * 100 : 0}%"></i></div></header><ul>${vis.map(i => fila(i, false)).join('')}</ul></section>`;
+      }
     }
+    $('cList').className = 'etapas' + (vista === 'prio' ? ' tres' : '');
     $('cList').innerHTML = html || `<p class="vacio">${filtro === 'ok' ? 'Todavía no hay nada tildado.' : '¡Está todo comprado!'}</p>`;
+    recien.clear();
+  }
+
+  function recibir(d) {
+    items = d.items;
+    srvPrio = items.length > 0 && items.every(i => 'prioridad' in i);
   }
 
   async function cargar() {
@@ -688,7 +767,7 @@ if (!window.THREE || !THREE.OrbitControls) {
       catch (e) { throw new Error(/doGet/.test(txt) ? 'el script no tiene la función doGet: pegá el código nuevo e implementá una versión nueva' : 'el script no devolvió datos (respuesta ' + r.status + ')'); }
       if (d.error) throw new Error(d.error);
       if (!Array.isArray(d.items)) throw new Error('el script respondió, pero sin la lista de compras: ¿es el código nuevo?');
-      items = d.items; pintar();
+      recibir(d); pintar();
       estado('Al día con la planilla · ' + new Date(d.actualizado).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {
       $('sMini').textContent = 'No se pudo leer la planilla.';
@@ -701,37 +780,62 @@ if (!window.THREE || !THREE.OrbitControls) {
     if (texto) estado(texto, true);
   }
 
-  async function marcar(fila, valor) {
-    const it = items.find(i => i.fila === fila); if (!it) return;
+  // Manda un cambio al script. text/plain evita la consulta previa (CORS preflight) que Apps Script no responde.
+  async function enviar(cambio) {
     const pin = pinGet();
-    if (!pin) { pintar(); pedirPin('Primero escribí el PIN para poder tildar.'); return; }
-    it.comprado = valor; guardando.add(fila); pintar();   // se ve al instante; si falla, se vuelve atrás
+    if (!pin) throw Object.assign(new Error('falta el PIN'), { pin: 'falta' });
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin }, cambio)) });
+    const d = await r.json();
+    if (d.error === 'pin') { pinSet(null); throw Object.assign(new Error('PIN incorrecto'), { pin: 'mal' }); }
+    if (d.error) throw new Error(d.error);
+    return d;
+  }
+  const fallo = (e, accion) => {
+    if (e.pin === 'falta') pedirPin('Primero escribí el PIN para poder ' + accion + '.');
+    else if (e.pin) pedirPin('El PIN no es correcto: escribilo de nuevo.');
+    else estado('No se pudo guardar (' + e.message + '). Revisá la conexión y probá de nuevo.', true);
+  };
+
+  async function marcar(f, valor) {
+    const it = items.find(i => i.fila === f); if (!it) return;
+    if (!pinGet()) { pintar(); return fallo({ pin: 'falta' }, 'tildar'); }
+    it.comprado = valor; guardando.add(f); recien.add(f); pintar();   // se ve al instante; si falla, se vuelve atrás
     estado('Guardando en la planilla…');
     try {
-      // text/plain evita la consulta previa (CORS preflight) que Apps Script no responde.
-      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin, fila, comprado: valor }) });
-      const d = await r.json();
-      if (d.error === 'pin') { pinSet(null); throw Object.assign(new Error('PIN incorrecto'), { pin: true }); }
-      if (d.error) throw new Error(d.error);
-      guardando.delete(fila); items = d.items; pintar();
-      estado((valor ? 'Tildado: ' : 'Destildado: ') + it.item + ' ✓');
-    } catch (e) {
-      guardando.delete(fila); it.comprado = !valor; pintar();
-      if (e.pin) pedirPin('El PIN no es correcto: escribilo de nuevo.');
-      else estado('No se pudo guardar (' + e.message + '). Revisá la conexión y probá de nuevo.', true);
-    }
+      const d = await enviar({ fila: f, comprado: valor });
+      guardando.delete(f); recibir(d); pintar();
+      estado((valor ? '¡Comprado! ' : 'Destildado: ') + it.item + (valor ? ' ✓' : ''));
+    } catch (e) { guardando.delete(f); it.comprado = !valor; pintar(); fallo(e, 'tildar'); }
   }
 
-  $('cList').addEventListener('change', e => { const cb = e.target.closest('input[data-fila]'); if (cb) marcar(+cb.dataset.fila, cb.checked); });
+  async function priorizar(f) {
+    const it = items.find(i => i.fila === f); if (!it) return;
+    const nueva = SIG[prioDe(it)];
+    if (!srvPrio) {
+      local[f] = nueva; store.set('casa-prio', JSON.stringify(local)); recien.add(f); pintar();
+      return estado('Prioridad guardada solo en este navegador: para guardarla en la planilla hay que actualizar el script.');
+    }
+    if (!pinGet()) return fallo({ pin: 'falta' }, 'cambiar prioridades');
+    const antes = it.prioridad; it.prioridad = NOMBRE[nueva]; recien.add(f); pintar();
+    estado('Guardando la prioridad…');
+    try { recibir(await enviar({ fila: f, prioridad: NOMBRE[nueva] })); pintar(); estado('Prioridad ' + NOMBRE[nueva].toLowerCase() + ': ' + it.item); }
+    catch (e) { it.prioridad = antes; pintar(); fallo(e, 'cambiar prioridades'); }
+  }
+
+  $('compras').addEventListener('change', e => { const cb = e.target.closest('input[data-fila]'); if (cb) marcar(+cb.dataset.fila, cb.checked); });
+  $('compras').addEventListener('click', e => { const b = e.target.closest('[data-prio]'); if (b) priorizar(+b.dataset.prio); });
   $('cPinF').addEventListener('submit', e => {
     e.preventDefault(); const v = $('cPin').value.trim(); if (!v) return;
-    pinSet(v); $('cPinF').hidden = true; estado('PIN guardado. Ya podés tildar.');
+    pinSet(v); $('cPinF').hidden = true; estado('PIN guardado. Ya podés tildar y cambiar prioridades.');
   });
-  document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
-    filtro = b.dataset.f;
-    document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const grupo = (attr, set) => document.querySelectorAll(`[${attr}]`).forEach(b => b.addEventListener('click', () => {
+    set(b.getAttribute(attr));
+    document.querySelectorAll(`[${attr}]`).forEach(x => x.setAttribute('aria-pressed', x === b));
     pintar();
   }));
+  grupo('data-f', v => { filtro = v; });
+  grupo('data-v', v => { vista = v; store.set('casa-vista', v); });
+  document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === vista));
   $('cRec').addEventListener('click', cargar);
   cargar();
 })();
