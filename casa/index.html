@@ -214,7 +214,7 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const KEY = 'monoambiente-plano-v9';
+const KEY = 'monoambiente-plano-v10';
 const EJEMPLO = {
   frente: 5, fondo: 3, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
@@ -226,9 +226,10 @@ const EJEMPLO = {
     escalera: { x: 0.85, z: 2.1, radio: 0.7 },
     ventanas: [
       { lado: 'frente', desde: 0.6, ancho: 1.0 }, { lado: 'frente', desde: 3.4, ancho: 1.0 },
-      { lado: 'fondo', desde: 1.9, ancho: 1.2 }, { lado: 'izquierdo', desde: 1.0, ancho: 0.7 }
+      { lado: 'fondo', desde: 0.9, ancho: 1.2 }, { lado: 'izquierdo', desde: 1.0, ancho: 0.7 }
     ],
-    ventanasPB: [{ lado: 'fondo', desde: 2.4, ancho: 1.2 }, { lado: 'derecho', desde: 0.9, ancho: 1.0 }],
+    // Ninguna ventana cae sobre un rollizo (están en x = 0; 2,5 y 5). Del lado derecho no hay ventanas.
+    ventanasPB: [{ lado: 'fondo', desde: 3.0, ancho: 1.2 }, { lado: 'izquierdo', desde: 0.3, ancho: 1.0 }],
     muebles: [
       { n: 'Cama de 2 plazas', x: 2.3, z: 0.9, w: 1.4, d: 1.9, h: 0.5, c: '#ece7de' },
       { n: 'Respaldo', x: 2.3, z: 2.78, w: 1.4, d: 0.08, h: 1.0, c: '#6b5847' },
