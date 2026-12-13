@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monoambiente en seco: modelo 3D</title>
-<meta name="claude:search" content="Modelo 3D interactivo de un monoambiente de 12,5 m² en construcción en seco, con estructura de rollizos, cerramiento de placa cementicia y techo de chapa a un agua. Se recorre con el mouse, se cambia entre vista 3D y planta, se quita el techo, se ve la estructura y una futura planta alta. Parecido a un visor de arquitectura o maqueta digital.">
+<meta name="claude:search" content="Modelo 3D interactivo de un monoambiente de 15 m² (5 × 3 m) en construcción en seco, con estructura de rollizos, cerramiento de placa cementicia y techo de chapa a un agua. Se recorre con el mouse, se cambia entre vista 3D y planta, se quita el techo, se ve la estructura y la etapa 2: una ampliación de 3 m hacia el fondo con planta alta. Parecido a un visor de arquitectura o maqueta digital.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -138,7 +138,7 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
         <button id="bplan" aria-pressed="false">Planta</button>
         <button id="broof" aria-pressed="true">Techo</button>
         <button id="bstr" aria-pressed="false">Estructura</button>
-        <button id="bfut" aria-pressed="false">Planta alta futura</button>
+        <button id="bfut" aria-pressed="false">Etapa 2: ampliación con planta alta</button>
         <button id="bter">Terreno</button>
       </div>
       <div class="hint">Plano de ejemplo: las medidas se cambian abajo, en «Editar el plano».</div>
@@ -197,9 +197,9 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 
 <div class="band" style="padding-top:0"><div class="wrap">
   <div class="notes">
-    <div><h3>Rollizos pensados para dos plantas</h3><p>Los 6 rollizos de 6 m quedan para colgar después la habitación de arriba, también de 12,5 m². Las fundaciones y las secciones las tiene que calcular un ingeniero contando ese peso desde ahora.</p></div>
-    <div><h3>Techo a un agua, caída al frente</h3><p>Atrás mide 2,90 m y adelante 2,60 m: una pendiente del 12 %, apta para chapa trapezoidal. La canaleta va en el frente, donde cae el agua.</p></div>
-    <div><h3>Lo que todavía falta definir</h3><p>En el modelo la escalera a la planta alta es caracol, en el rincón del sofá: ocupa unos 2 m². Una exterior, por un lateral, no le saca lugar a la planta baja. Y hay que consultar en el municipio si piden retiro desde la vereda.</p></div>
+    <div><h3>Rollizos: cortos adelante, largos atrás</h3><p>La planta alta va solo en la ampliación de atrás. Por eso los 3 rollizos del frente llegan solo al techo y pueden ser más cortos (unos 3,5 m). Los 3 de atrás conviene ponerlos de 6 m desde ahora: en la etapa 2 sostienen el borde de la planta alta. Las fundaciones de esos rollizos las tiene que calcular un ingeniero contando ese peso.</p></div>
+    <div><h3>Techo a un agua, caída al frente</h3><p>Atrás mide 2,90 m y adelante 2,60 m en 3 m de fondo: una pendiente del 10 %, apta para chapa trapezoidal. La canaleta va en el frente, donde cae el agua. En la etapa 2 la ampliación tiene su propio techo, más alto, que también cae al frente.</p></div>
+    <div><h3>Etapa 2</h3><p>Se agregan 3 m hacia el fondo (la casa queda de 5 × 6 m). Abajo, un ambiente nuevo con la escalera caracol; arriba, la habitación. La pared del fondo de la etapa 1 queda adentro: sus ventanas se pueden convertir en una puerta de paso.</p></div>
   </div>
   <details>
     <summary>Editar el plano (medidas, aberturas y muebles)</summary>
@@ -214,23 +214,27 @@ textarea{width:100%;min-height:300px;font:13px/1.45 ui-monospace,Menlo,monospace
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const KEY = 'monoambiente-plano-v8';
+const KEY = 'monoambiente-plano-v9';
 const EJEMPLO = {
-  frente: 5, fondo: 2.5, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
+  frente: 5, fondo: 3, alturaFrente: 2.6, alturaFondo: 2.9, alturaTabique: 2.6,
   porton: { desde: -5, ancho: 5, alto: 1.8 },
-  perro: { nombre: 'India', x: 0, z: 6, giro: 20 },
+  perro: { nombre: 'India', x: 0, z: 7.6, giro: 20 },
+  // Etapa 2: se agregan 3 m hacia el fondo (la casa queda de 5 × 6) y solo esa parte lleva planta alta.
+  // Las medidas de adentro (escalera, ventanas, muebles) van contadas desde el comienzo de la ampliación.
   plantaAlta: {
-    escalera: { x: 0.85, z: 1.75, radio: 0.7 },
+    fondo: 3,
+    escalera: { x: 0.85, z: 2.1, radio: 0.7 },
     ventanas: [
-      { lado: 'frente', desde: 1.9, ancho: 1.2 }, { lado: 'frente', desde: 3.4, ancho: 1.2 },
-      { lado: 'izquierdo', desde: 0.2, ancho: 0.7 }
+      { lado: 'frente', desde: 0.6, ancho: 1.0 }, { lado: 'frente', desde: 3.4, ancho: 1.0 },
+      { lado: 'fondo', desde: 1.9, ancho: 1.2 }, { lado: 'izquierdo', desde: 1.0, ancho: 0.7 }
     ],
+    ventanasPB: [{ lado: 'fondo', desde: 2.4, ancho: 1.2 }, { lado: 'derecho', desde: 0.9, ancho: 1.0 }],
     muebles: [
-      { n: 'Cama de 2 plazas', x: 2.3, z: 0.5, w: 1.4, d: 1.9, h: 0.5, c: '#ece7de' },
-      { n: 'Respaldo', x: 2.3, z: 2.38, w: 1.4, d: 0.08, h: 1.0, c: '#6b5847' },
-      { n: 'Mesa de luz', x: 1.8, z: 1.95, w: 0.42, d: 0.42, h: 0.5, c: '#a87a52' },
-      { n: 'Mesa de luz', x: 3.78, z: 1.95, w: 0.42, d: 0.42, h: 0.5, c: '#a87a52' },
-      { n: 'Ropero', x: 4.38, z: 0.9, w: 0.55, d: 1.4, h: 2.0, c: '#c9b79c' }
+      { n: 'Cama de 2 plazas', x: 2.3, z: 0.9, w: 1.4, d: 1.9, h: 0.5, c: '#ece7de' },
+      { n: 'Respaldo', x: 2.3, z: 2.78, w: 1.4, d: 0.08, h: 1.0, c: '#6b5847' },
+      { n: 'Mesa de luz', x: 1.8, z: 2.35, w: 0.42, d: 0.42, h: 0.5, c: '#a87a52' },
+      { n: 'Mesa de luz', x: 3.78, z: 2.35, w: 0.42, d: 0.42, h: 0.5, c: '#a87a52' },
+      { n: 'Ropero', x: 4.38, z: 0.25, w: 0.55, d: 1.4, h: 2.0, c: '#c9b79c' }
     ]
   },
   // Terreno completo (x desde el borde izquierdo del portón, z desde la vereda) y la casa de atrás, solo como volumen.
@@ -239,34 +243,35 @@ const EJEMPLO = {
   muros: [
     { nombre: 'Frente', a: [0,0], b: [5,0], espesor: 0.15, exterior: true, aberturas: [
       { tipo: 'ventana', desde: 0.6, ancho: 1.0 }, { tipo: 'entrada', desde: 2.65, ancho: 0.8 } ] },
-    { nombre: 'Lateral derecho', a: [5,0], b: [5,2.5], espesor: 0.15, exterior: true, aberturas: [] },
-    { nombre: 'Fondo', a: [5,2.5], b: [0,2.5], espesor: 0.15, exterior: true, aberturas: [
+    { nombre: 'Lateral derecho', a: [5,0], b: [5,3], espesor: 0.15, exterior: true, aberturas: [] },
+    { nombre: 'Fondo', a: [5,3], b: [0,3], espesor: 0.15, exterior: true, aberturas: [
       { tipo: 'ventiluz', desde: 0.3, ancho: 0.5 }, { tipo: 'ventana', desde: 1.45, ancho: 1.0 }, { tipo: 'ventana', desde: 3.55, ancho: 1.0 } ] },
-    { nombre: 'Lateral izquierdo', a: [0,2.5], b: [0,0], espesor: 0.15, exterior: true, aberturas: [] },
-    { nombre: 'Tabique baño', a: [3.6,2.5], b: [3.6,0], espesor: 0.1, aberturas: [
-      { tipo: 'puerta', desde: 1.65, ancho: 0.7 } ] }
+    { nombre: 'Lateral izquierdo', a: [0,3], b: [0,0], espesor: 0.15, exterior: true, aberturas: [] },
+    { nombre: 'Tabique baño', a: [3.6,3], b: [3.6,0], espesor: 0.1, aberturas: [
+      { tipo: 'puerta', desde: 2.15, ancho: 0.7 } ] }
   ],
-  rollizos: [[0,0],[2.5,0],[5,0],[0,2.5],[2.5,2.5],[5,2.5]],
+  // Los de adelante solo llegan al techo; los de atrás (z = 3) son de 6 m: después sostienen también la planta alta.
+  rollizos: [[0,0],[2.5,0],[5,0],[0,3],[2.5,3],[5,3]],
   zonas: [
-    { nombre: 'Living y cama', x: 0, z: 0, ancho: 1.9, fondo: 2.5, color: '#d9b98f' },
-    { nombre: 'Cocina', x: 1.9, z: 0, ancho: 1.7, fondo: 2.5, color: '#c9cf9f' },
-    { nombre: 'Baño', x: 3.6, z: 0, ancho: 1.4, fondo: 2.5, color: '#a9cfd3' }
+    { nombre: 'Living y cama', x: 0, z: 0, ancho: 1.9, fondo: 3, color: '#d9b98f' },
+    { nombre: 'Cocina', x: 1.9, z: 0, ancho: 1.7, fondo: 3, color: '#c9cf9f' },
+    { nombre: 'Baño', x: 3.6, z: 0, ancho: 1.4, fondo: 3, color: '#a9cfd3' }
   ],
   muebles: [
-    { n: 'Sofá cama', x: 0.1, z: 1.55, w: 1.75, d: 0.85, h: 0.8, c: '#5b7083', soloHoy: true },
+    { n: 'Sofá cama', x: 0.1, z: 2.05, w: 1.75, d: 0.85, h: 0.8, c: '#5b7083', soloHoy: true },
     { n: 'TV en la pared', x: 0.08, z: 0.62, w: 0.05, d: 0.8, h: 0.48, y: 1.0, c: '#1d1f22' },
-    { n: 'Alfombra', x: 0.45, z: 1.0, w: 1.3, d: 0.5, h: 0.02, c: '#cfc0a8', soloHoy: true },
+    { n: 'Alfombra', x: 0.45, z: 1.3, w: 1.3, d: 0.5, h: 0.02, c: '#cfc0a8', soloHoy: true },
     { n: 'Barra desayunador', x: 0.55, z: 0.08, w: 1.15, d: 0.4, h: 0.9, c: '#a87a52' },
     { n: 'Banqueta', x: 0.68, z: 0.56, w: 0.36, d: 0.36, h: 0.65, c: '#3f4a52' },
     { n: 'Banqueta', x: 1.22, z: 0.56, w: 0.36, d: 0.36, h: 0.65, c: '#3f4a52' },
     { n: 'Ropero angosto', x: 1.9, z: 0.08, w: 0.65, d: 0.55, h: 2.0, c: '#c9b79c' },
-    { n: 'Mesada con bacha', x: 1.95, z: 1.85, w: 1.6, d: 0.57, h: 0.9, c: '#e8e4dc' },
-    { n: 'Anafe', x: 2.05, z: 1.95, w: 0.55, d: 0.4, h: 0.02, y: 0.9, c: '#26292c' },
-    { n: 'Bacha', x: 2.85, z: 1.95, w: 0.45, d: 0.35, h: 0.02, y: 0.9, c: '#9aa1a6' },
-    { n: 'Heladera', x: 3.0, z: 1.2, w: 0.55, d: 0.6, h: 1.5, c: '#d5d8da' },
-    { n: 'Plato de ducha', x: 4.15, z: 1.7, w: 0.77, d: 0.75, h: 0.05, c: '#f2f2f2' },
-    { n: 'Mampara', x: 4.15, z: 1.66, w: 0.77, d: 0.02, h: 1.9, c: '#9fc3d6', vidrio: true },
-    { n: 'Inodoro', x: 3.68, z: 1.95, w: 0.4, d: 0.48, h: 0.42, c: '#fafafa' },
+    { n: 'Mesada con bacha', x: 1.95, z: 2.35, w: 1.6, d: 0.57, h: 0.9, c: '#e8e4dc' },
+    { n: 'Anafe', x: 2.05, z: 2.45, w: 0.55, d: 0.4, h: 0.02, y: 0.9, c: '#26292c' },
+    { n: 'Bacha', x: 2.85, z: 2.45, w: 0.45, d: 0.35, h: 0.02, y: 0.9, c: '#9aa1a6' },
+    { n: 'Heladera', x: 3.0, z: 1.7, w: 0.55, d: 0.6, h: 1.5, c: '#d5d8da' },
+    { n: 'Plato de ducha', x: 4.15, z: 2.2, w: 0.77, d: 0.75, h: 0.05, c: '#f2f2f2' },
+    { n: 'Mampara', x: 4.15, z: 2.16, w: 0.77, d: 0.02, h: 1.9, c: '#9fc3d6', vidrio: true },
+    { n: 'Inodoro', x: 3.68, z: 2.45, w: 0.4, d: 0.48, h: 0.42, c: '#fafafa' },
     { n: 'Lavatorio', x: 4.55, z: 0.85, w: 0.35, d: 0.4, h: 0.85, c: '#fafafa' }
   ]
 };
@@ -406,10 +411,12 @@ if (!window.THREE || !THREE.OrbitControls) {
       const h = topAt(z) + 0.22;
       const r = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, h, 14), M.rollizo);
       r.position.set(px, h / 2, pz); r.castShadow = true; root.add(r);
-      // Tramo de arriba (planta alta): llega a la viga del techo nuevo, 2,40–2,70 sobre el entrepiso.
-      const hT = D.alturaFrente + 0.35 + 2.4 + 0.3 * Math.min(1, Math.max(0, z / F)) + 0.22;
-      const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, hT - h, 14), M.rollizo);
-      r2.position.set(px, h + (hT - h) / 2, pz); r2.castShadow = true; extraRollizos.add(r2);
+      // Los de atrás (z = fondo) son de 6 m: en la etapa 2 siguen hacia arriba y sostienen la planta alta.
+      if (z >= F) {
+        const hT = D.alturaFondo + 0.2 + 2.4 + 0.22;
+        const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, hT - h, 14), M.rollizo);
+        r2.position.set(px, h + (hT - h) / 2, pz); r2.castShadow = true; extraRollizos.add(r2);
+      }
     }
     root.add(extraRollizos);
     // India, la rottweiler: armada con esferas, cápsulas y cajas (negra con marcas fuego).
@@ -468,66 +475,78 @@ if (!window.THREE || !THREE.OrbitControls) {
     }
     // Techo a un agua: vigas perimetrales, cabios cada ~60 cm, chapa con alero de 60 cm y canaleta.
     // tf(z) da la altura del techo; sirve para el techo de hoy y para el de la planta alta.
-    const makeRoof = tf => {
-      const g = new THREE.Group(), slope = (tf(F) - tf(0)) / F, a = Math.atan(slope);
+    // FF es la profundidad que cubre y z0 dónde empieza (la ampliación de la etapa 2 empieza en z = fondo).
+    const makeRoof = (tf, FF = F, z0 = 0) => {
+      const g = new THREE.Group(), slope = (tf(FF) - tf(0)) / FF, a = Math.atan(slope);
       g.add(box(W + 0.5, 0.2, 0.075, M.rollizo, W / 2, tf(0) + 0.12, -off));
-      g.add(box(W + 0.5, 0.2, 0.075, M.rollizo, W / 2, tf(F) + 0.12, F + off));
+      g.add(box(W + 0.5, 0.2, 0.075, M.rollizo, W / 2, tf(FF) + 0.12, FF + off));
       for (const x of [-off, W + off]) {
-        const b = box(0.075, 0.2, (F + 2 * off) / Math.cos(a), M.rollizo, x, (tf(0) + tf(F)) / 2 + 0.12, F / 2);
+        const b = box(0.075, 0.2, (FF + 2 * off) / Math.cos(a), M.rollizo, x, (tf(0) + tf(FF)) / 2 + 0.12, FF / 2);
         b.rotation.x = -a; g.add(b);
       }
-      const n = Math.round(W / 0.6), L = (F + 1.2) / Math.cos(a), yMid = tf(F / 2) + 0.3;
-      for (let i = 0; i <= n; i++) { const c = box(0.05, 0.15, L, M.madera, (W / n) * i, yMid, F / 2); c.rotation.x = -a; g.add(c); }
-      const sheet = box(W + 0.8, 0.03, L, M.chapa, W / 2, yMid + 0.1, F / 2); sheet.rotation.x = -a; g.add(sheet);
+      const n = Math.round(W / 0.6), L = (FF + 1.2) / Math.cos(a), yMid = tf(FF / 2) + 0.3;
+      for (let i = 0; i <= n; i++) { const c = box(0.05, 0.15, L, M.madera, (W / n) * i, yMid, FF / 2); c.rotation.x = -a; g.add(c); }
+      const sheet = box(W + 0.8, 0.03, L, M.chapa, W / 2, yMid + 0.1, FF / 2); sheet.rotation.x = -a; g.add(sheet);
       const gut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, W + 0.8, 12, 1, false, 0, Math.PI), M.chapa);
-      gut.rotation.z = Math.PI / 2; gut.position.set(W / 2, yMid + 0.05 - slope * (F / 2 + 0.6), -0.62); g.add(gut);
+      gut.rotation.z = Math.PI / 2; gut.position.set(W / 2, yMid + 0.05 - slope * (FF / 2 + 0.6), -0.62); g.add(gut);
+      g.position.z = z0;
       return g;
     };
     roofG = makeRoof(topAt);
     root.add(roofG);
-    // Futura planta alta: entrepiso, muros de placa con sus ventanas y techo propio.
-    const yF = D.alturaFrente + 0.25;
-    const PA = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta, yTop = yF + 0.1;
-    // Viga perimetral que apoya el entrepiso sobre los rollizos (tapa el escalón entre 2,60 y 2,95).
-    const hV = yTop - D.alturaFrente;
-    futG.add(box(W + 0.4, hV, 0.15, M.rollizo, W / 2, D.alturaFrente + hV / 2, -0.04));
-    futG.add(box(W + 0.4, hV, 0.15, M.rollizo, W / 2, D.alturaFrente + hV / 2, F + 0.04));
-    for (const x of [-0.04, W + 0.04]) futG.add(box(0.15, hV, F, M.rollizo, x, D.alturaFrente + hV / 2, F / 2));
-    // Altura de los muros de arriba: 2,40 adelante y 2,70 atrás, para seguir cayendo al frente.
-    const upAt = z => 2.4 + 0.3 * Math.min(1, Math.max(0, z / F));
-    const vent = lado => (PA && PA.ventanas || []).filter(v => (v.lado || 'frente') === lado).map(v => ({ tipo: 'ventana', desde: v.desde, ancho: v.ancho }));
-    const up = new THREE.Group(); up.position.y = yTop;
+    // Etapa 2: ampliación de 3 m hacia el fondo, con planta baja, entrepiso, planta alta y techo propio.
+    // Todo lo de acá va corrido z0 = fondo de la etapa 1, así se arma con medidas «locales» (0 a F2).
+    const PA = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta;
+    const F2 = (PA && PA.fondo) || 3, z0 = F;
+    const yF = D.alturaFondo + 0.1, yTop = yF + 0.1;                 // entrepiso un poco arriba del techo de la etapa 1
+    const pb = new THREE.Group(); pb.position.z = z0; futG.add(pb);
+    const pisoPB = new THREE.Mesh(new THREE.PlaneGeometry(W, F2), M.piso); pisoPB.rotation.x = -Math.PI / 2; pisoPB.position.set(W / 2, 0.003, F2 / 2); pb.add(pisoPB);
+    pb.add(box(W + 0.4, 0.15, F2 + 0.2, M.platea, W / 2, -0.074, F2 / 2 + 0.1));
+    const ventPA = (lista, lado) => (lista || []).filter(v => (v.lado || 'frente') === lado).map(v => ({ tipo: 'ventana', desde: v.desde, ancho: v.ancho }));
+    // Planta baja de la ampliación: laterales y fondo, con la altura justa hasta el entrepiso.
+    for (const w of [{ a: [W,0], b: [W,F2], lado: 'derecho' }, { a: [0,F2], b: [W,F2], lado: 'fondo' }, { a: [0,0], b: [0,F2], lado: 'izquierdo' }])
+      pb.add(wall({ a: w.a, b: w.b, espesor: 0.15, exterior: true, aberturas: ventPA(PA && PA.ventanasPB, w.lado) }, () => yF - 0.1));
+    // Rollizos nuevos al fondo de la ampliación, de 6 m como los de atrás de la etapa 1.
+    for (const x of [0, W / 2, W]) {
+      const hR = yTop + 2.7 + 0.22, r = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, hR, 14), M.rollizo);
+      r.position.set(x <= 0 ? -off : x >= W ? W + off : x, hR / 2, F2 + off); r.castShadow = true; pb.add(r);
+    }
+    // Viga perimetral que apoya el entrepiso sobre los rollizos.
+    pb.add(box(W + 0.4, 0.2, 0.15, M.rollizo, W / 2, yF, -0.04)); pb.add(box(W + 0.4, 0.2, 0.15, M.rollizo, W / 2, yF, F2 + 0.04));
+    for (const x of [-0.04, W + 0.04]) pb.add(box(0.15, 0.2, F2, M.rollizo, x, yF, F2 / 2));
+    // Planta alta: 2,40 adelante y 2,70 atrás, para que el techo siga cayendo al frente.
+    const upAt = z => 2.4 + 0.3 * Math.min(1, Math.max(0, z / F2));
+    const up = new THREE.Group(); up.position.y = yTop; pb.add(up);
     for (const w of [
-      { a: [0,0], b: [W,0], lado: 'frente' }, { a: [W,0], b: [W,F], lado: 'derecho' },
-      { a: [0,F], b: [W,F], lado: 'fondo' }, { a: [0,0], b: [0,F], lado: 'izquierdo' }
-    ]) up.add(wall({ a: w.a, b: w.b, espesor: 0.15, exterior: true, aberturas: vent(w.lado) }, upAt));
-    futG.add(up);
-    roofUpG = makeRoof(z => yTop + upAt(z));
+      { a: [0,0], b: [W,0], lado: 'frente' }, { a: [W,0], b: [W,F2], lado: 'derecho' },
+      { a: [0,F2], b: [W,F2], lado: 'fondo' }, { a: [0,0], b: [0,F2], lado: 'izquierdo' }
+    ]) up.add(wall({ a: w.a, b: w.b, espesor: 0.15, exterior: true, aberturas: ventPA(PA && PA.ventanas, w.lado) }, upAt));
+    roofUpG = makeRoof(z => yTop + upAt(z), F2, z0);
     futG.add(roofUpG);
     const osb = M.pisoPA, oscuro = new THREE.MeshLambertMaterial({ color: 0x3d4247 });
     const esc = PA && PA.escalera;
     // Entrepiso con el hueco de la escalera: se arma con hasta 4 tablas alrededor del hueco.
-    const slab = (x0, x1, z0, z1) => { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) futG.add(box(x1 - x0, 0.2, z1 - z0, osb, (x0 + x1) / 2, yF, (z0 + z1) / 2)); };
+    const slab = (x0, x1, za, zb) => { if (x1 - x0 > 0.01 && zb - za > 0.01) pb.add(box(x1 - x0, 0.2, zb - za, osb, (x0 + x1) / 2, yF, (za + zb) / 2)); };
     if (esc) {
       const hx0 = Math.max(0, esc.x - esc.radio - 0.05), hx1 = Math.min(W, esc.x + esc.radio + 0.05);
-      const hz0 = Math.max(0, esc.z - esc.radio - 0.05), hz1 = Math.min(F, esc.z + esc.radio + 0.05);
-      slab(hx1, W, 0, F); slab(0, hx1, 0, hz0); slab(0, hx0, hz0, hz1); slab(0, hx1, hz1, F);
+      const hz0 = Math.max(0, esc.z - esc.radio - 0.05), hz1 = Math.min(F2, esc.z + esc.radio + 0.05);
+      slab(hx1, W, 0, F2); slab(0, hx1, 0, hz0); slab(0, hx0, hz0, hz1); slab(0, hx1, hz1, F2);
       // Escalera caracol: un caño central y escalones que giran alrededor, con baranda en hélice.
       const n = 13, rise = yTop / (n + 1), turn = (300 / n) * Math.PI / 180, rr = esc.radio - 0.06;
-      futG.add(box(0.1, yTop + 0.95, 0.1, oscuro, esc.x, (yTop + 0.95) / 2, esc.z));
+      pb.add(box(0.1, yTop + 0.95, 0.1, oscuro, esc.x, (yTop + 0.95) / 2, esc.z));
       const pts = [];
       for (let i = 0; i < n; i++) {
         const piv = new THREE.Group(), y = (i + 1) * rise, a = i * turn;
         piv.position.set(esc.x, y, esc.z); piv.rotation.y = a;
         piv.add(box(rr, 0.04, 0.3, osb, rr / 2 + 0.04, 0, 0));
         piv.add(box(0.02, 0.9, 0.02, oscuro, rr + 0.02, 0.45, 0));
-        futG.add(piv);
+        pb.add(piv);
         pts.push(new THREE.Vector3(esc.x + Math.cos(a) * (rr + 0.02), y + 0.9, esc.z - Math.sin(a) * (rr + 0.02)));
       }
-      futG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.02, 6), oscuro));
-    } else slab(0, W, 0, F);
+      pb.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.02, 6), oscuro));
+    } else slab(0, W, 0, F2);
     if (PA) {
-      for (const f of PA.muebles || []) futG.add(box(f.w, f.h, f.d, new THREE.MeshLambertMaterial({ color: f.c }), f.x + f.w / 2, yTop + (f.y || 0) + f.h / 2, f.z + f.d / 2));
+      for (const f of PA.muebles || []) pb.add(box(f.w, f.h, f.d, new THREE.MeshLambertMaterial({ color: f.c }), f.x + f.w / 2, yTop + (f.y || 0) + f.h / 2, f.z + f.d / 2));
     }
     root.add(futG);
     scene.add(root);
@@ -539,15 +558,15 @@ if (!window.THREE || !THREE.OrbitControls) {
     const box = $('labels'); box.innerHTML = '';
     labels = D.zonas.map(z => ({ p: new THREE.Vector3(z.x + z.ancho / 2, 0.4, z.z + z.fondo / 2), cls: 'lbl', t: z.nombre, zone: true }));
     labels.push({ p: new THREE.Vector3(D.frente / 2, 0.1, -1.3), cls: 'lbl s', t: 'Frente · calle' });
-    labels.push({ p: new THREE.Vector3(D.frente / 2, 0.1, D.fondo + 1.3), cls: 'lbl s', t: 'Patio trasero' });
-    labels.push({ p: new THREE.Vector3(D.frente / 2, D.alturaFrente + 2.9, D.fondo / 2), cls: 'lbl f', t: 'Futura habitación', fut: true });
-    const PAl = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta;
-    if (PAl && PAl.escalera) labels.push({ p: new THREE.Vector3(PAl.escalera.x, 1.3, PAl.escalera.z), cls: 'lbl f', t: 'Escalera caracol', fut: true, inside: true });
+    labels.push({ p: new THREE.Vector3(D.frente / 2, 0.1, D.fondo + 1.3), cls: 'lbl s', t: 'Patio trasero', nofut: true });
+    const PAl = D.plantaAlta === undefined ? EJEMPLO.plantaAlta : D.plantaAlta, F2l = (PAl && PAl.fondo) || 3;
+    labels.push({ p: new THREE.Vector3(D.frente / 2, D.alturaFondo + 3.3, D.fondo + F2l / 2), cls: 'lbl f', t: 'Etapa 2: habitación arriba', fut: true });
+    if (PAl && PAl.escalera) labels.push({ p: new THREE.Vector3(PAl.escalera.x, 1.3, D.fondo + PAl.escalera.z), cls: 'lbl f', t: 'Escalera caracol', fut: true, inside: true });
     const ppl = D.perro === undefined ? EJEMPLO.perro : D.perro;
     if (ppl) labels.push({ p: new THREE.Vector3(ppl.x, 1.05, ppl.z), cls: 'lbl s', t: ppl.nombre || 'India' });
     const CPl = D.casaPapa === undefined ? EJEMPLO.casaPapa : D.casaPapa;
     if (CPl) {
-      const gap = CPl.z - D.fondo;
+      const gap = CPl.z - D.fondo - ((PAl && PAl.fondo) || 3);
       // Pasillos a los costados de la casa de atrás.
       const TTl = D.terreno === undefined ? EJEMPLO.terreno : D.terreno;
       if (TTl) {
@@ -555,7 +574,7 @@ if (!window.THREE || !THREE.OrbitControls) {
         if (izq > 0.3) labels.push({ p: new THREE.Vector3(TTl.desde + izq / 2, 0.1, zm), cls: 'lbl s', t: fmt(izq) + ' m' });
         if (der > 0.3) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho + der / 2, 0.1, zm), cls: 'lbl s', t: fmt(der) + ' m' });
       }
-      if (gap > 0.5) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho / 2, 0.1, D.fondo + gap / 2 + 2.2), cls: 'lbl s', t: 'Patio: ' + fmt(gap) + ' m' });
+      if (gap > 0.5) labels.push({ p: new THREE.Vector3(CPl.x + CPl.ancho / 2, 0.1, CPl.z - gap / 2 + 1.0), cls: 'lbl s', t: 'Patio: ' + fmt(gap) + ' m (con la etapa 2)' });
     }
     if (D.porton) labels.push({ p: new THREE.Vector3(D.porton.desde + D.porton.ancho / 2, D.porton.alto + 0.4, 0), cls: 'lbl s', t: 'Portón actual' });
     for (const l of labels) { l.el = document.createElement('div'); l.el.className = l.cls; l.el.textContent = l.t; box.appendChild(l.el); }
@@ -564,12 +583,12 @@ if (!window.THREE || !THREE.OrbitControls) {
   function panel() {
     const area = D.frente * D.fondo, pend = (D.alturaFondo - D.alturaFrente) / D.fondo * 100;
     $('rot').innerHTML = [
-      [fmt(area) + ' m²', 'superficie cubierta'],
+      [fmt(area) + ' m²', 'superficie de la etapa 1'],
       [fmt(D.frente, 2) + ' × ' + fmt(D.fondo, 2), 'frente × fondo (m)'],
       [fmt(D.alturaFrente, 2) + '–' + fmt(D.alturaFondo, 2), 'altura adelante y atrás (m)'],
       [fmt(pend, 0) + ' %', 'pendiente del techo'],
-      [String(D.rollizos.length), 'rollizos de 6 m'],
-      [String(D.muros.reduce((s, w) => s + (w.aberturas || []).length, 0)), 'aberturas']
+      [D.rollizos.filter(r => r[1] < D.fondo).length + ' + ' + D.rollizos.filter(r => r[1] >= D.fondo).length, 'rollizos: cortos adelante, de 6 m atrás'],
+      [fmt(area + 2 * D.frente * (((D.plantaAlta || EJEMPLO.plantaAlta) || {}).fondo || 3), 0) + ' m²', 'casa completa con la etapa 2']
     ].map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
     $('zones').innerHTML = D.zonas.map((z, i) => `<li><button data-i="${i}"><span><i style="background:${esc(z.color)}"></i>${esc(z.nombre)}</span><em>${fmt(z.ancho * z.fondo)} m²</em></button></li>`).join('');
   }
@@ -588,23 +607,22 @@ if (!window.THREE || !THREE.OrbitControls) {
 
   function apply() {
     const roofOn = state.roof && !state.plan;
-    roofG.visible = roofOn && !state.fut; roofUpG.visible = roofOn;
+    roofG.visible = roofOn; roofUpG.visible = roofOn;
     // Entrepiso: OSB a la vista en «Estructura», piso de madera terminado si no.
     M.pisoPA.color.setHex(state.str ? 0xc9a477 : 0xa8764a);
     M.pared.opacity = state.str ? 0.14 : 1; M.pared.depthWrite = !state.str;
     studsG.visible = state.str;
     futG.visible = state.fut; extraRollizos.visible = state.fut;
-    for (const c of root.children) if (c.userData.soloHoy) c.visible = !state.fut;
-    $('b3d').setAttribute('aria-pressed', !state.plan); $('bplan').setAttribute('aria-pressed', state.plan);
+        $('b3d').setAttribute('aria-pressed', !state.plan); $('bplan').setAttribute('aria-pressed', state.plan);
     $('broof').setAttribute('aria-pressed', roofOn); $('bstr').setAttribute('aria-pressed', state.str); $('bfut').setAttribute('aria-pressed', state.fut);
-    for (const l of labels) { l.hide = ((l.zone || l.inside) && roofOn) || (l.fut && !state.fut); if (l.zone) l.el.textContent = state.fut ? l.t.replace(' y cama', '') : l.t; }
+    for (const l of labels) { l.hide = ((l.zone || l.inside) && roofOn) || (l.fut && !state.fut) || (l.nofut && state.fut); }
   }
 
   $('b3d').onclick = () => { state.plan = false; apply(); view3d(); };
   $('bplan').onclick = () => { state.plan = true; state.fut = false; apply(); viewPlan(); };
   $('broof').onclick = () => { state.roof = !(state.roof && !state.plan); if (state.roof) state.plan = false; apply(); };
   $('bstr').onclick = () => { state.str = !state.str; apply(); };
-  $('bfut').onclick = () => { state.fut = !state.fut; if (state.fut) { state.plan = false; state.roof = true; goTo(P(D.frente / 2 + 8 * K(), 6 + 4 * K(), -9 * K()), P(D.frente / 2, 2.4, D.fondo / 2)); } apply(); };
+  $('bfut').onclick = () => { state.fut = !state.fut; if (state.fut) { state.plan = false; state.roof = true; goTo(P(D.frente / 2 + 9 * K(), 7 + 4 * K(), -8 * K()), P(D.frente / 2, 2.4, D.fondo)); } apply(); };
   // Vista de todo el terreno desde arriba y en diagonal.
   $('bter').onclick = () => {
     const TT = D.terreno === undefined ? EJEMPLO.terreno : D.terreno; if (!TT) return;
