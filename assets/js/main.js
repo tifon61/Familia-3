@@ -295,9 +295,20 @@ function configurarPublicar() {
   let cancion = null;
   const ponerCancion = (nueva) => {
     cancion = nueva;
-    $("#cancion-elegida").innerHTML = nueva ? Musica.html(nueva, `<button type="button" class="enlace" id="btn-sin-cancion">Quitar</button>`) : "";
-    if (nueva) $("#btn-sin-cancion").onclick = () => ponerCancion(null);
-    else Musica.audio.pause();
+    $("#cancion-elegida").innerHTML = nueva ? Musica.html(nueva, `
+      <label class="inicio"><span>Empieza en <output>0:00</output></span>
+        <input type="range" id="inicio-cancion" min="0" max="25" value="0"></label>
+      <button type="button" class="enlace" id="btn-sin-cancion">Quitar</button>`) : "";
+    if (!nueva) return Musica.audio.pause();
+    $("#btn-sin-cancion").onclick = () => ponerCancion(null);
+    // Apple da 30 segundos de cada tema: se elige desde dónde, y al soltar suena.
+    const inicio = $("#inicio-cancion");
+    inicio.oninput = () => { $("#cancion-elegida output").textContent = `0:${inicio.value.padStart(2, "0")}`; };
+    inicio.onchange = () => {
+      cancion = { ...cancion, audio: Musica.desdeEl(cancion.audio, +inicio.value) };
+      $("#cancion-elegida [data-tocar]").dataset.tocar = cancion.audio;
+      if (!Musica.suena(cancion.audio)) Musica.tocar(cancion.audio);
+    };
   };
   Musica.configurar(ponerCancion);
 
@@ -418,6 +429,8 @@ function configurarPestanas() {
   addEventListener("hashchange", mostrarVista);
   mostrarVista();
 }
+
+$("#dialogo-publicar").addEventListener("close", () => Musica.audio.pause());
 
 // El "+" de abajo y el botón de la computadora.
 function abrirPublicar() {
