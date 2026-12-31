@@ -26,7 +26,7 @@ const Muro = {
       // Cada una va a la columna que venga más corta.
       const c = altos.indexOf(Math.min(...altos));
       columnas[c].push(el);
-      altos[c] += p.driveUrl ? 1.2 : 0.7;
+      altos[c] += (p.driveUrl ? 1.2 : 0.7) + (el.querySelector(".charla") ? 0.35 : 0);
     });
 
     if (!posts.length) {
@@ -54,23 +54,76 @@ const Muro = {
     const dicho = p.descripcion || p.titulo || Explicar.de(p)?.titulo || cancion?.nombre || "";
     const mas = Util.fotos(p).length - 1;
     const reacciones = Datos.reacciones.filter((r) => r.postId === p.id);
-    const comentarios = Datos.comentarios.filter((c) => c.postId === p.id).length;
+    const comentarios = Datos.comentarios.filter((c) => c.postId === p.id);
+    const charla = [reacciones.length && `${reacciones.length} reacciones`, comentarios.length && `${comentarios.length} comentarios`].filter(Boolean).join(" y ");
     // Siempre la misma inclinación para la misma publicación, y el mismo color de
     // nota para la misma persona.
     const giro = [-2, 1.5, 2, -1.2, 0.8][[...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % 5];
     const color = Math.max(0, Datos.semilla.findIndex((f) => f.id === p.familiarId)) % 8;
-    return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}">
+    return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}${charla ? `. ${charla}` : ""}">
       <span class="hoja">
         ${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ""}
         ${p.tipo === "video" ? `<i>▶</i>` : ""}${mas > 0 ? `<b class="mas-fotos">+${mas}</b>` : ""}
         <span class="pie">
           ${dicho !== "" ? `<span class="dicho">${Util.esc(dicho)}</span>` : ""}
           <span class="firma">${nombres}${cancion ? " ♪" : ""}, <time data-hace datetime="${Util.esc(p.fecha)}"></time></span>
-          ${reacciones.length || comentarios ? `<span class="cuentas">${reacciones.length ? `<span>${[...new Set(reacciones.map((r) => Util.esc(r.emoji)))].slice(0, 3).join("")} ${reacciones.length}</span>` : ""}${comentarios ? `<span>💬 ${comentarios}</span>` : ""}</span>` : ""}
         </span>
       </span>
       ${p.ciudad ? `<span class="matasellos">${p.zonaHoraria ? `<strong>${Reloj.formatoHora(Muro.horaDe(p))}</strong>` : ""}<span>${Util.esc(p.pais || p.ciudad)}</span></span>` : ""}
+      ${Muro.charla(reacciones, comentarios)}
     </button>`;
+  },
+
+  // Lo que dijo la familia, colgando de la pieza: los emojis asomados al borde y
+  // un globo donde se turnan los comentarios y quién reaccionó.
+  charla(reacciones, comentarios) {
+    if (!reacciones.length && !comentarios.length) return "";
+    const cuentas = new Map();
+    reacciones.forEach((r) => cuentas.set(r.emoji, (cuentas.get(r.emoji) || 0) + 1));
+    const globo = (id, contenido) => {
+      const f = Datos.persona(id);
+      return `<span class="globo">${Util.avatar(f, "chico")}<span><strong>${Util.esc(f.nombre)}</strong> ${contenido}</span></span>`;
+    };
+    // Primero lo último que se dijo.
+    const globos = [
+      ...comentarios.slice(-4).reverse().map((c) => globo(c.familiarId, `${Util.esc(c.texto)}${Pegatinas.chiquita(c)}`)),
+      ...reacciones.slice(-4).reverse().map((r) => globo(r.familiarId, `<span class="emoji">${Util.esc(r.emoji)}</span>`))
+    ];
+    return `<span class="charla">
+      <span class="emojis">${[...cuentas].map(([e, n]) => `<span>${Util.esc(e)}${n > 1 ? `<b>${n}</b>` : ""}</span>`).join("")}${
+        comentarios.length ? `<span>💬<b>${comentarios.length}</b></span>` : ""}</span>
+      <span class="globos">${globos.join("").replace('class="globo"', 'class="globo visible"')}</span>
+    </span>`;
+  },
+
+  // Pasa cada globo al siguiente. Espera si la persona pidió menos movimiento, si
+  // no está mirando, o si tiene el mouse encima (lo está leyendo).
+  turnarGlobos() {
+    if (document.hidden || document.querySelector("dialog[open]") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.querySelectorAll(".pieza:not(:hover, :focus-visible) .globos").forEach((caja, i) => {
+      if (caja.children.length < 2) return;
+      // De a una pieza por vez, para que no cambie todo junto.
+      setTimeout(() => {
+        const actual = caja.querySelector(".visible");
+        actual.classList.remove("visible");
+        (actual.nextElementSibling || caja.firstElementChild).classList.add("visible");
+      }, (i % 6) * 500);
+    });
+  },
+
+  // Al reaccionar, el emoji sale volando.
+  festejar(boton) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const { left, top, width } = boton.getBoundingClientRect();
+    for (let i = 0; i < 7; i++) {
+      const e = document.createElement("span");
+      e.className = "volador";
+      e.setAttribute("aria-hidden", "true");
+      e.textContent = boton.dataset.emoji;
+      e.style.cssText = `left: ${left + width / 2 - 14}px; top: ${top - 8}px; --x: ${(i - 3) * 24}px; --y: ${-110 - (i * 37) % 90}px; animation-delay: ${i * 45}ms`;
+      e.onanimationend = () => e.remove();
+      document.getElementById("dialogo-post").append(e);
+    }
   },
 
   // ---------- Una publicación abierta ----------
@@ -271,6 +324,7 @@ const Muro = {
       }
       if (boton.dataset.accion === "pegatina") Pegatinas.abrir(postId);
       if (boton.dataset.accion === "pegatina-texto") Pegatinas.abrir(postId, boton.form.texto);
+      if (boton.dataset.accion === "reaccionar" && boton.getAttribute("aria-pressed") === "false") Muro.festejar(boton);
       if (boton.dataset.accion === "reaccionar") Muro.reaccionar(postId, boton.dataset.emoji);
       if (boton.dataset.accion === "borrar" && confirm("¿Borrar esta publicación para todos?")) {
         await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarPublicacion", { postId }));
@@ -330,3 +384,4 @@ addEventListener("resize", () => {
   clearTimeout(Muro.espera);
   Muro.espera = setTimeout(() => Muro.redibujar?.(), 300);
 });
+setInterval(Muro.turnarGlobos, 4500);

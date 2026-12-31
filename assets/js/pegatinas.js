@@ -29,6 +29,15 @@ const Pegatinas = {
       ${i.original ? `data-comentario="${Util.esc(c.id)}" data-archivo="${Util.esc(i.fileId)}"` : ""}></button>` : "";
   },
 
+  // Para el globo del muro: el emoji, o la imagen en miniatura y quieta.
+  chiquita(c) {
+    const i = Pegatinas.de(c);
+    if (!i) return "";
+    if (i.sticker) return /^[0-9a-f_]{4,30}$/.test(i.sticker) ? ` <span class="emoji">${Pegatinas.emoji(i.sticker)}</span>` : "";
+    const src = Util.url(String(i.driveUrl).replace(/sz=w\d+/, "sz=w200"));
+    return src ? `<img class="mini" src="${src}" alt="" loading="lazy" onerror="this.remove()">` : "";
+  },
+
   // ---------- Originales (GIF y stickers con transparencia) ----------
 
   listas: new Map(), // archivo → promesa con su dirección local
