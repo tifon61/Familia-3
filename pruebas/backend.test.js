@@ -15,9 +15,9 @@ test("sin la clave correcta no se lee ni se escribe nada", () => {
   assert.equal(JSON.parse(b.get()).ok, false);
 });
 
-test("si nadie configuró la clave, se niega a todos", () => {
+test("si nadie configuró una clave, se entra sin clave", () => {
   const b = crearBackend({ clave: null });
-  assert.equal(b.pedir("leer", { clave: "" }).codigo, "sinConfigurar");
+  assert.equal(b.pedir("leer", { clave: "" }).ok, true);
 });
 
 test("publicar, reaccionar y comentar", () => {

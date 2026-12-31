@@ -1,6 +1,7 @@
 // La app completa en tu computadora, con datos inventados y sin tocar la
 // planilla real:   node pruebas/servidor.js   → http://localhost:8000
-// La clave es "prueba". Al cortar el servidor (Ctrl+C) se borra todo.
+// Para probar con clave:   CLAVE=prueba node pruebas/servidor.js
+// Al cortar el servidor (Ctrl+C) se borra todo.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -13,7 +14,7 @@ const TIPOS = {
   ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png"
 };
 
-const b = crearBackend();
+const b = crearBackend({ clave: process.env.CLAVE || null });
 const GC = { ciudad: "Gold Coast", pais: "Australia", lat: -28.02, lon: 153.4, zonaHoraria: "Australia/Brisbane" };
 const PARIS = { ciudad: "París", pais: "Francia", lat: 48.86, lon: 2.35, zonaHoraria: "Europe/Paris" };
 b.pedir("publicar", { familiarId: "karen", descripcion: "Primer día de playa del verano. El agua, un caldo.", ubicacion: GC });
@@ -48,4 +49,4 @@ http.createServer((req, res) => {
   const tipo = TIPOS[path.extname(archivo)];
   if (!archivo.startsWith(RAIZ + path.sep) || !tipo) return enviar(404, "text/plain", "No está");
   fs.readFile(archivo, (err, datos) => (err ? enviar(404, "text/plain", "No está") : enviar(200, tipo, datos)));
-}).listen(PUERTO, "127.0.0.1", () => console.log(`Abrí http://localhost:${PUERTO}  (clave: prueba)`));
+}).listen(PUERTO, "127.0.0.1", () => console.log(`Abrí http://localhost:${PUERTO}`));

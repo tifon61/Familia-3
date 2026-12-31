@@ -11,9 +11,11 @@
 // - "Comentarios":   los que quieras por publicación.
 //
 // Todo entra por doPost como JSON: { accion, clave, familiarId, ... }.
-// La clave es una sola para toda la familia y NO está en este archivo (el
-// repositorio es público): se guarda en Configuración del proyecto →
-// Propiedades de la secuencia de comandos, con el nombre CLAVE_FAMILIA.
+//
+// La clave es OPCIONAL. Sin clave, cualquiera que tenga la URL puede leer y
+// escribir. Para activarla: Configuración del proyecto → Propiedades de la
+// secuencia de comandos → CLAVE_FAMILIA (nunca en este archivo: el repositorio
+// es público). El sitio la empieza a pedir solo.
 
 const FOLDER_ID = "1ZSB2d5IFvndyLStUaROiuVnqd9A9WL0h";
 
@@ -50,9 +52,9 @@ const ACCIONES = {
   borrarComentario: accionBorrarComentario
 };
 
-// Abrir la URL en el navegador no muestra nada: para leer hace falta la clave.
+// Abrir la URL en el navegador no muestra nada: el sitio siempre usa doPost.
 function doGet() {
-  return responderJson({ ok: false, codigo: "clave", error: "Hace falta la clave de la familia." });
+  return responderJson({ ok: false, codigo: "", error: "El backend está funcionando. Los datos se ven desde el sitio." });
 }
 
 function doPost(e) {
@@ -76,9 +78,8 @@ function doPost(e) {
 
 function verificarClave(clave) {
   const correcta = PropertiesService.getScriptProperties().getProperty("CLAVE_FAMILIA");
-  // Sin clave configurada se niega a todos, en vez de dejar todo abierto.
-  if (!correcta) throw errorConCodigo("sinConfigurar", "Falta configurar CLAVE_FAMILIA en el script (SETUP.md, paso 3).");
-  if (String(clave || "").trim() !== correcta.trim()) throw errorConCodigo("clave", "La clave no es correcta.");
+  if (!correcta) return; // nadie configuró una clave: entrada libre
+  if (String(clave || "").trim() !== correcta.trim()) throw errorConCodigo("clave", clave ? "La clave no es correcta." : "Escribí la clave de la familia.");
 }
 
 function errorConCodigo(codigo, mensaje) {

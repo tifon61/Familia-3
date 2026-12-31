@@ -24,7 +24,8 @@ const Sesion = {
     location.href = "index.html";
   },
 
-  // Muestra la entrada y espera hasta que la clave sea válida.
+  // Muestra la entrada y espera hasta poder leer los datos. La clave solo se
+  // pide si el backend tiene una configurada.
   // Devuelve los datos que mandó el backend.
   entrar(familiares, mensaje = "") {
     const pantalla = document.getElementById("entrada");
@@ -37,6 +38,7 @@ const Sesion = {
         ${Util.avatar(f)}<span>${Util.esc(f.nombre)}</span>
       </label>`).join("");
     error.textContent = mensaje;
+    document.getElementById("campo-clave").hidden = !mensaje;
     document.body.classList.add("sin-sesion");
 
     return new Promise((resolve) => {
@@ -55,6 +57,10 @@ const Sesion = {
           resolve(datos);
         } catch (err) {
           error.textContent = err.message;
+          if (err.codigo === "clave") {
+            document.getElementById("campo-clave").hidden = false;
+            form.clave.focus();
+          }
         } finally {
           boton.disabled = false;
           boton.textContent = "Entrar";

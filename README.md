@@ -1,6 +1,6 @@
 # Familia Alrededor del Mundo
 
-Una red social privada para una familia repartida por el mundo: qué hora es
+Una red social para una familia repartida por el mundo: qué hora es
 donde está cada uno, qué anda haciendo, dónde está (si quiere compartirlo) y
 un muro con fotos, videos, reacciones y comentarios.
 
@@ -12,7 +12,7 @@ Con Node instalado, sin instalar nada más y sin tocar los datos reales:
 node pruebas/servidor.js
 ```
 
-Abrí http://localhost:8000 y entrá con la clave `prueba`.
+Abrí http://localhost:8000 y elegí un nombre.
 
 Pruebas del backend:
 
@@ -24,7 +24,7 @@ node --test pruebas/*.test.js
 
 ```
 navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (datos)
-   HTML + CSS + JS              revisa la clave               Google Drive (fotos)
+   HTML + CSS + JS              guarda y lee                  Google Drive (fotos)
 ```
 
 | Archivo | Qué hace |
@@ -33,7 +33,7 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 | `google-apps-script/Code.gs` | El backend. Cada hoja de la planilla es una tabla |
 | `assets/js/datos.js` | La única copia de los datos en el navegador; cuando cambia, se redibuja |
 | `assets/js/api.js` | Backend, GPS, búsqueda de ciudades, clima, achicar fotos |
-| `assets/js/sesion.js` | Entrada con nombre y clave |
+| `assets/js/sesion.js` | Entrada: elegir quién sos (y clave, si está activada) |
 | `assets/js/muro.js` | Publicaciones, reacciones y comentarios |
 | `assets/js/reloj.js` | Zonas horarias y posición del Sol |
 | `assets/js/mapa.js` | Mapa con la sombra de la noche |
@@ -58,11 +58,11 @@ también se puede editar desde la propia página.
 
 ## Puesta en marcha
 
-Los pasos (planilla, clave, script y GitHub Pages) están en [`SETUP.md`](SETUP.md).
+Los pasos (planilla, script y GitHub Pages) están en [`SETUP.md`](SETUP.md).
 
 ## Ideas para seguir
 
 - Avisos cuando alguien publica (email desde Apps Script es lo más fácil).
 - Varias fotos por publicación y álbumes por viaje.
 - Cumpleaños.
-- Una cuenta por persona en vez de una clave compartida.
+- Una cuenta por persona.
