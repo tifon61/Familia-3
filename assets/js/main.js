@@ -55,9 +55,7 @@ function dibujarYo() {
   $("#btn-ubicacion").textContent = yo.comparte ? `📍 ${Util.lugar(yo)}` : "📍 Ubicación sin compartir";
   $("#con-lugar").hidden = !yo.comparte || !yo.ciudad;
   $("#con-lugar span").textContent = `Sellar desde ${yo.ciudad}`;
-  // Si el aparato está en otra hora que mi ciudad guardada, seguro viajé.
-  const viaje = yo.comparte && Reloj.ahora(yo.zonaHoraria).offset !== Reloj.ahora(Reloj.local()).offset;
-  $("#aviso-viaje").hidden = !viaje;
+  $("#aviso-viaje").hidden = !Viaje.hayQueAvisar(yo);
 }
 
 function configurarEstado() {
@@ -89,39 +87,139 @@ function configurarEstado() {
 function configurarUbicacion() {
   const dialogo = $("#dialogo-ubicacion");
   const form = dialogo.querySelector("form");
-  let gps = null; // coordenadas detectadas; se descartan si se edita la ciudad
+  let mapa, marca;
+  let punto = null;     // { lat, lon } que se va a guardar
+  let zona = null;      // promesa con la zona horaria de ese punto
+  let aMano = false;    // ¿lo puso tocando el mapa? Entonces el nombre es libre
+
+  let busqueda = Promise.resolve();
+  let buscado = "";     // último nombre ya ubicado, para no buscarlo dos veces
+  const nombre = () => `${form.ciudad.value.trim()}, ${form.pais.value.trim()}`;
+
+  const elegida = () => Datos.persona(form.quien.value);
+  const soyYo = () => form.quien.value === Sesion.actual.familiarId;
+
+  const mostrarZona = (z) => {
+    if (z && ![...form.zona.options].some((o) => o.value === z)) form.zona.add(new Option(z.replace(/_/g, " "), z));
+    form.zona.value = z || "";
+    $("#hora-lugar").textContent = z
+      ? `Hora de ese lugar: ${Reloj.formatoHora(Reloj.ahora(z))}`
+      : "No pudimos averiguar la hora de ese lugar. Elegí la zona horaria.";
+  };
+
+  // Mueve el punto y averigua qué hora es ahí. Si no se puede saber, se pide:
+  // mejor preguntar que mostrarle a la familia una hora equivocada.
+  const ponerPunto = async (nuevo, zonaConocida) => {
+    punto = nuevo;
+    if (!nuevo) {
+      marca.remove();
+    } else {
+      marca.setLatLng([nuevo.lat, nuevo.lon]).addTo(mapa);
+      if (!mapa.getBounds().contains(marca.getLatLng())) mapa.panTo(marca.getLatLng());
+    }
+    const pedida = zonaConocida ? Promise.resolve(zonaConocida) : Api.zonaDe(nuevo);
+    zona = pedida;
+    $("#hora-lugar").textContent = "Averiguando la hora...";
+    const z = await pedida;
+    // Si mientras tanto eligió otro punto, esta respuesta ya no sirve.
+    if (zona === pedida) mostrarZona(z);
+  };
+
+  const nombrar = async (donde) => {
+    const lugar = await Api.ciudadDe(donde);
+    if (punto !== donde) return;
+    form.ciudad.value = lugar?.ciudad || "";
+    form.pais.value = lugar?.pais || "";
+    buscado = nombre();
+    if (!form.ciudad.value) Util.avisar("Ese punto no tiene ciudad. Ponele el nombre que quieras.");
+  };
+
+  const buscarPorNombre = async () => {
+    buscado = nombre();
+    const encontrado = await Api.coordenadasDe(form.ciudad.value.trim(), form.pais.value.trim());
+    if (!encontrado) return false;
+    aMano = false;
+    ponerPunto(encontrado);
+    return true;
+  };
+
+  const mostrarPersona = () => {
+    const f = elegida();
+    form.ciudad.value = f.ciudad || "";
+    form.pais.value = f.pais || "";
+    buscado = nombre();
+    aMano = false;
+    $("#btn-detectar").hidden = !soyYo(); // el GPS es el de este aparato
+    $("#btn-ocultar").hidden = !soyYo() || !f.comparte || Api.backendViejo;
+    ponerPunto(f.lat !== "" && f.lat != null ? { lat: +f.lat, lon: +f.lon } : null, f.zonaHoraria);
+  };
 
   const abrir = () => {
-    const yo = Datos.yo();
-    form.ciudad.value = yo.ciudad || "";
-    form.pais.value = yo.pais || "";
-    gps = null;
-    $("#zona-aparato").textContent = Reloj.local().replace(/_/g, " ");
-    $("#btn-ocultar").hidden = !yo.comparte || Api.backendViejo;
+    // Quien eligió no compartir su ubicación no aparece: lo decide esa persona.
+    form.quien.innerHTML = Datos.familiares
+      .filter((f) => f.comparte || f.id === Sesion.actual.familiarId)
+      .map((f) => `<option value="${Util.esc(f.id)}">${Util.esc(f.nombre)}</option>`).join("");
+    form.quien.value = Sesion.actual.familiarId;
     dialogo.showModal();
+    if (!mapa) {
+      // Se crea recién acá porque Leaflet necesita que el mapa esté a la vista.
+      mapa = Mapa.crear("mapa-elegir").setView([10, 10], 1);
+      marca = L.marker([0, 0], { icon: L.divIcon({ className: "punto", iconSize: [22, 22] }) });
+      mapa.on("click", (e) => {
+        const { lat, lng } = e.latlng.wrap();
+        aMano = true;
+        ponerPunto({ lat: +lat.toFixed(2), lon: +lng.toFixed(2) });
+        nombrar(punto);
+      });
+    }
+    mostrarPersona();
+    if (punto) mapa.setView([punto.lat, punto.lon], 3);
   };
+
   $("#btn-ubicacion").onclick = abrir;
-  $("#aviso-viaje button").onclick = abrir;
-  form.ciudad.oninput = form.pais.oninput = () => (gps = null);
+  $("#aviso-viaje [data-accion=actualizar]").onclick = abrir;
+  form.zona.innerHTML = Intl.supportedValuesOf("timeZone")
+    .map((z) => `<option value="${z}">${z.replace(/_/g, " ")}</option>`).join("");
+  form.zona.onchange = () => {
+    zona = Promise.resolve(form.zona.value);
+    mostrarZona(form.zona.value);
+  };
+  form.quien.onchange = mostrarPersona;
+  // Al cambiar el nombre, el punto lo sigue... salvo que lo haya puesto a mano:
+  // así se puede tocar el mapa y llamarlo "Lo de la abuela".
+  const seguirNombre = () => {
+    if (aMano || !form.ciudad.value.trim() || nombre() === buscado) return;
+    busqueda = buscarPorNombre().then((ok) => {
+      if (!ok) Util.avisar("No encontramos ese lugar, así que el punto no se movió. Tocá el mapa para marcarlo.", true);
+    });
+  };
+  form.ciudad.onchange = form.pais.onchange = seguirNombre;
+
+  $("#btn-buscar").onclick = (e) => Util.conEspera(e.target, "Buscando...", async () => {
+    if (!(await buscarPorNombre())) throw new Error("No encontramos ese lugar. Tocá el mapa para marcarlo.");
+  });
 
   $("#btn-detectar").onclick = (e) => Util.conEspera(e.target, "Buscando...", async () => {
-    const posicion = await Api.posicionGps();
-    const lugar = await Api.ciudadDe(posicion);
-    if (!lugar || !lugar.ciudad) throw new Error("No se pudo averiguar la ciudad. Escribila a mano.");
-    form.ciudad.value = lugar.ciudad;
-    form.pais.value = lugar.pais;
-    gps = posicion;
+    const donde = await Api.posicionGps();
+    aMano = false;
+    ponerPunto(donde, Reloj.local()); // estoy ahí: vale la hora del aparato
+    await nombrar(donde);
   });
 
   form.onsubmit = async (e) => {
     e.preventDefault();
     const ok = await Util.conEspera(form.querySelector("[type=submit]"), "Guardando...", async () => {
+      const familiarId = form.quien.value;
       const ciudad = form.ciudad.value.trim();
       const pais = form.pais.value.trim();
-      const donde = gps || (await Api.coordenadasDe(ciudad, pais));
-      if (!donde) Util.avisar("No encontramos esa ciudad en el mapa. Se guarda igual, sin marcador.");
+      // Por si guardó sin esperar a que el punto siguiera al nombre.
+      seguirNombre();
+      await busqueda;
+      const zonaHoraria = await zona;
+      if (!zonaHoraria) throw new Error("Elegí la zona horaria de ese lugar.");
+      if (soyYo()) Viaje.aceptar(zonaHoraria);
       return Datos.enviar("ubicacion", {
-        ubicacion: { ciudad, pais, lat: donde ? donde.lat : "", lon: donde ? donde.lon : "", zonaHoraria: Reloj.local() }
+        familiarId, ubicacion: { ciudad, pais, lat: punto ? punto.lat : "", lon: punto ? punto.lon : "", zonaHoraria }
       });
     });
     if (ok) dialogo.close();
@@ -131,23 +229,41 @@ function configurarUbicacion() {
     const ok = await Util.conEspera(e.target, "Guardando...", () => Datos.enviar("ocultarUbicacion", { zonaHoraria: Reloj.local() }));
     if (ok) dialogo.close();
   };
+  $("#aviso-viaje [data-accion=dejar]").onclick = () => {
+    Viaje.aceptar(Datos.yo().zonaHoraria);
+    dibujarYo();
+  };
 }
+
+// Avisa si el aparato está en otra hora que mi lugar guardado. Si elegí ese
+// lugar a propósito, no vuelve a preguntar hasta que algo cambie.
+const Viaje = {
+  CLAVE: "familia.viaje",
+  par: (zona) => `${Reloj.local()} ${zona}`,
+  aceptar(zona) { localStorage.setItem(Viaje.CLAVE, Viaje.par(zona)); },
+  hayQueAvisar(yo) {
+    return yo.comparte && localStorage.getItem(Viaje.CLAVE) !== Viaje.par(yo.zonaHoraria) &&
+      Reloj.ahora(yo.zonaHoraria).offset !== Reloj.ahora(Reloj.local()).offset;
+  }
+};
 
 // ---------- Publicar ----------
 
 function configurarPublicar() {
   const form = $("#form-publicar");
   const vista = $("#vista-previa");
+  let archivo = null; // venga de la cámara o de los archivos, se trata igual
   const limpiarArchivo = () => {
+    archivo = null;
     form.archivo.value = "";
     vista.querySelectorAll("img, video").forEach((m) => { URL.revokeObjectURL(m.src); m.remove(); });
     vista.hidden = true;
   };
 
-  form.archivo.onchange = () => {
-    const archivo = form.archivo.files[0];
-    if (!archivo) return limpiarArchivo();
-    vista.querySelectorAll("img, video").forEach((m) => m.remove());
+  const elegir = (nuevo) => {
+    if (!nuevo) return;
+    limpiarArchivo();
+    archivo = nuevo;
     const media = document.createElement(archivo.type.startsWith("video/") ? "video" : "img");
     media.src = URL.createObjectURL(archivo);
     if (media.tagName === "VIDEO") media.controls = true;
@@ -155,12 +271,13 @@ function configurarPublicar() {
     vista.prepend(media);
     vista.hidden = false;
   };
+  form.archivo.onchange = () => elegir(form.archivo.files[0]);
   $("#btn-quitar").onclick = limpiarArchivo;
+  configurarCamara(elegir);
 
   form.onsubmit = async (e) => {
     e.preventDefault();
     const descripcion = form.descripcion.value.trim();
-    const archivo = form.archivo.files[0];
     if (!descripcion && !archivo) return Util.avisar("Escribí algo o elegí una foto.", true);
 
     const ok = await Util.conEspera(form.querySelector("[type=submit]"), archivo ? "Subiendo..." : "Publicando...", async () => {
@@ -180,6 +297,55 @@ function configurarPublicar() {
     limpiarArchivo();
     Util.avisar("Publicado.");
   };
+}
+
+// En el celular se abre la cámara del teléfono (la de siempre, con zoom y
+// flash). En la computadora no existe eso: se muestra la webcam en la página.
+function configurarCamara(alSacar) {
+  const celular = $("#camara-celular");
+  const dialogo = $("#dialogo-camara");
+  const video = dialogo.querySelector("video");
+  const sacar = dialogo.querySelector("[type=submit]");
+
+  celular.onchange = () => {
+    alSacar(celular.files[0]);
+    celular.value = "";
+  };
+
+  $("#btn-camara").onclick = async () => {
+    if (matchMedia("(pointer: coarse)").matches) return celular.click();
+    sacar.disabled = true;
+    dialogo.showModal();
+    try {
+      const imagen = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 } } });
+      if (!dialogo.open) return imagen.getTracks().forEach((t) => t.stop()); // canceló mientras tanto
+      video.srcObject = imagen;
+      await video.play();
+      sacar.disabled = false;
+    } catch (err) {
+      dialogo.close();
+      Util.avisar(err.name === "NotAllowedError"
+        ? "El navegador no tiene permiso para usar la cámara. Habilitalo en el candado, al lado de la dirección."
+        : "No encontramos una cámara que se pueda usar.", true);
+    }
+  };
+
+  dialogo.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const lienzo = document.createElement("canvas");
+    lienzo.width = video.videoWidth;
+    lienzo.height = video.videoHeight;
+    lienzo.getContext("2d").drawImage(video, 0, 0);
+    const blob = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.92));
+    alSacar(new File([blob], "camara.jpg", { type: "image/jpeg" }));
+    dialogo.close();
+  };
+
+  // Se cierre como se cierre, hay que soltar la cámara (se apaga la lucecita).
+  dialogo.addEventListener("close", () => {
+    video.srcObject?.getTracks().forEach((t) => t.stop());
+    video.srcObject = null;
+  });
 }
 
 // ---------- ¿Cuándo hablamos? ----------

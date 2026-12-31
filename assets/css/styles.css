@@ -50,7 +50,7 @@ button:disabled { opacity: .6; cursor: progress; }
 .principal:hover { background: #17448f; }
 .enlace { background: none; border: 0; padding: 4px; color: var(--azul); text-decoration: underline; text-underline-offset: 3px; }
 
-input:not([type]), input[type=password], textarea {
+input:not([type]), input[type=password], select, textarea {
   width: 100%;
   font: inherit;
   color: inherit;
@@ -203,10 +203,16 @@ dialog::backdrop { background: #0d1836b3; }
 dialog form { display: grid; gap: 14px; padding: 20px; }
 dialog label, #form-perfil label { display: grid; gap: 6px; font-weight: 600; }
 #opciones-estado { display: flex; flex-wrap: wrap; gap: 8px; }
+#mapa-elegir { height: 230px; border-radius: 6px; background: #b5d0de; z-index: 0; cursor: crosshair; }
+.punto { background: var(--rojo); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 1px 5px #0009; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#hora-lugar { font-weight: 600; min-height: 1.5em; }
+#dialogo-camara { width: min(640px, calc(100vw - 32px)); }
+#dialogo-camara video { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #0d1836; border-radius: 6px; transform: scaleX(-1); }
 #visor { width: auto; max-width: 96vw; max-height: 96vh; background: none; overflow: visible; }
 #visor img { display: block; max-width: 96vw; max-height: 86vh; border-radius: 4px; }
 #visor button { display: block; margin: 10px auto 0; }
-#avisos { position: fixed; inset: auto 0 84px; display: grid; justify-items: center; gap: 8px; pointer-events: none; z-index: 10; padding: 0 16px; }
+#avisos { position: fixed; inset: auto 0 84px; width: 100%; margin: 0; border: 0; background: none; overflow: visible; display: grid; justify-items: center; gap: 8px; pointer-events: none; z-index: 10; padding: 0 16px; }
 .toast { background: var(--tinta); color: #fff; padding: 10px 18px; border-radius: var(--radio); }
 .toast.error { background: var(--rojo); }
 

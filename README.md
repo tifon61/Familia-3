@@ -1,4 +1,4 @@
-# Familia Alrededor del Mundo
+# Familia Sedienta
 
 Una red social para una familia repartida por el mundo: qué hora es
 donde está cada uno, qué anda haciendo, dónde está (si quiere compartirlo) y

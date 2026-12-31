@@ -49,6 +49,12 @@ const Util = {
     div.className = "toast" + (esError ? " error" : "");
     div.textContent = texto;
     caja.append(div);
+    // Los diálogos tapan todo lo demás; volver a mostrar la caja como
+    // "popover" la pone por encima del que esté abierto.
+    if (caja.showPopover) {
+      if (caja.matches(":popover-open")) caja.hidePopover();
+      caja.showPopover();
+    }
     setTimeout(() => div.remove(), esError ? 7000 : 3500);
   },
 
