@@ -19,6 +19,7 @@ function dibujar() {
     history.replaceState(null, "", location.pathname);
     abrirPublicar();
   }
+  Tutorial.ofrecer();
 }
 
 // ---------- Cielos: una tarjeta por persona, del color de su cielo ----------

@@ -1,5 +1,10 @@
 // La campanita, y los avisos en el teléfono con la app cerrada.
 const Avisos = {
+  iphoneSinInstalar() {
+    const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    return apple && !navigator.standalone;
+  },
+
   CLAVE: "familia.push", // en este aparato: quién pidió avisos y con qué dirección
   lista: [],
   pendiente: new URLSearchParams(location.search).get("post"), // vengo de tocar un aviso
@@ -97,8 +102,7 @@ const Avisos = {
     const boton = document.getElementById("btn-permiso");
     const nota = document.getElementById("nota-permiso");
     // El iPad dice ser una Mac: se lo reconoce porque tiene pantalla táctil.
-    const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    const iphone = apple && !navigator.standalone;
+    const iphone = Avisos.iphoneSinInstalar();
     document.querySelector("#con-todo input").checked = Avisos.quiereTodo() === "si";
     const activos = Avisos.activos();
     boton.hidden = !Datos.clavePush || !Avisos.soporta() || iphone;

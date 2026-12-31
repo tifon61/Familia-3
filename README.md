@@ -48,6 +48,7 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 | `assets/js/fondo.js` | El collage de fondo con las últimas fotos |
 | `assets/js/collage.js` | El collage del día, armado al azar |
 | `assets/js/cielo.js` | El cielo y el clima de cada uno en este momento |
+| `assets/js/tutorial.js` | El tutorial por pasos de la primera vez |
 | `assets/js/tema.js` | Modo claro u oscuro |
 | `assets/js/musica.js` | Buscar, elegir y escuchar canciones (fragmentos de Apple Music) |
 | `assets/js/bitacora.js` | Arma los viajes de cada uno a partir de lo que ya hizo en la app |
