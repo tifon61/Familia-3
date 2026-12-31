@@ -20,6 +20,13 @@ const Musica = {
     </div>`;
   },
 
+  // Desde qué segundo suena. Se guarda al final de la dirección ("...m4a#t=12"),
+  // que es la forma estándar de decirle a un navegador dónde empezar.
+  desde: (direccion) => +(/#t=(\d+)$/.exec(direccion)?.[1] || 0),
+  desdeEl: (direccion, segundo) => direccion.replace(/#.*$/, "") + (segundo ? `#t=${segundo}` : ""),
+
+  suena: (direccion) => !Musica.audio.paused && Musica.audio.dataset.cual === direccion,
+
   async tocar(direccion) {
     const a = Musica.audio;
     if (a.dataset.cual === direccion && !a.paused) return a.pause();
@@ -104,6 +111,13 @@ const Musica = {
   }
 };
 
+// Por si el navegador no hace caso a la dirección. Y al terminar se olvida cuál
+// era, para que la próxima vez arranque de nuevo en el segundo elegido.
+Musica.audio.addEventListener("loadedmetadata", () => {
+  const segundo = Musica.desde(Musica.audio.dataset.cual);
+  if (Musica.audio.currentTime < segundo) Musica.audio.currentTime = segundo;
+});
+Musica.audio.addEventListener("ended", () => { Musica.audio.dataset.cual = ""; });
 ["play", "pause", "ended"].forEach((e) => Musica.audio.addEventListener(e, Musica.pintar));
 document.addEventListener("click", (e) => {
   const boton = e.target.closest("[data-tocar]");

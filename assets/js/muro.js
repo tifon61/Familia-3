@@ -41,6 +41,7 @@ const Muro = {
       });
     }
     Muro.actualizarFechas();
+    Musica.pintar();
     Muro.pintarAbierta();
     Muro.redibujar = () => Muro.mosaico(cont, posts, textoVacio);
   },
@@ -52,7 +53,7 @@ const Muro = {
     // Una canción sola se muestra con la tapa del disco.
     const src = p.driveUrl ? Util.url(p.driveUrl.replace(/sz=w\d+/, "sz=w600"))
       : cancion && !p.descripcion ? Musica.tapa(cancion, 600) : "";
-    const dicho = p.descripcion || p.titulo || Explicar.de(p)?.titulo || cancion?.nombre || "";
+    const dicho = p.descripcion || p.titulo || Explicar.de(p)?.titulo || "";
     const mas = Util.fotos(p).length - 1;
     const reacciones = Datos.reacciones.filter((r) => r.postId === p.id);
     const comentarios = Datos.comentarios.filter((c) => c.postId === p.id);
@@ -61,14 +62,15 @@ const Muro = {
     // nota para la misma persona.
     const giro = [-1, 0.7, 1, -0.6, 0.4][[...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % 5];
     const color = Math.max(0, Datos.semilla.findIndex((f) => f.id === p.familiarId)) % 8;
-    return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}${charla ? `. ${charla}` : ""}">
+    return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}${cancion ? `. Suena ${Util.esc(cancion.nombre)}` : ""}${charla ? `. ${charla}` : ""}">
       <span class="hoja">
         ${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ""}
         <span class="de-quien">${Util.avatar(autores[0])}<strong>${Util.esc(autores[0].nombre)}${autores.length > 1 ? ` +${autores.length - 1}` : ""}</strong></span>
         ${p.tipo === "video" ? `<i>▶</i>` : ""}${mas > 0 ? `<b class="mas-fotos">+${mas}</b>` : ""}
         <span class="pie">
           ${dicho !== "" ? `<span class="dicho">${Util.esc(dicho)}</span>` : ""}
-          <span class="firma">${cancion ? "♪ " : ""}<time data-hace datetime="${Util.esc(p.fecha)}"></time>${charla ? `<span class="cuentas">${reacciones.length ? `<span>${[...new Set(reacciones.map((r) => Util.esc(r.emoji)))].slice(0, 3).join("")} ${reacciones.length}</span>` : ""}${comentarios.length ? `<span>💬 ${comentarios.length}</span>` : ""}</span>` : ""}</span>
+          ${cancion ? `<span class="tema" data-tocar="${Util.esc(cancion.audio)}"><i></i><span>${Util.esc(cancion.nombre)}</span></span>` : ""}
+          <span class="firma"><time data-hace datetime="${Util.esc(p.fecha)}"></time>${charla ? `<span class="cuentas">${reacciones.length ? `<span>${[...new Set(reacciones.map((r) => Util.esc(r.emoji)))].slice(0, 3).join("")} ${reacciones.length}</span>` : ""}${comentarios.length ? `<span>💬 ${comentarios.length}</span>` : ""}</span>` : ""}</span>
         </span>
       </span>
       ${p.ciudad ? `<span class="matasellos">${p.zonaHoraria ? `<strong>${Reloj.formatoHora(Muro.horaDe(p))}</strong>` : ""}<span>${Util.esc(p.pais || p.ciudad)}</span></span>` : ""}
@@ -371,7 +373,12 @@ const Muro = {
 Muro.escuchar(document.getElementById("post-abierto"));
 document.addEventListener("click", (e) => {
   const pieza = e.target.closest(".pieza");
-  if (pieza) Muro.abrir(pieza.dataset.post);
+  // El nombre de la canción es su propio botón: la hace sonar sin abrir nada.
+  if (!pieza || e.target.closest("[data-tocar]")) return;
+  Muro.abrir(pieza.dataset.post);
+  // Al tocar la foto, su canción arranca sola.
+  const audio = pieza.querySelector("[data-tocar]")?.dataset.tocar;
+  if (audio && !Musica.suena(audio)) Musica.tocar(audio);
 });
 document.getElementById("dialogo-post").addEventListener("close", () => {
   Muro.abierta = null;
