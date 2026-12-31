@@ -26,7 +26,7 @@ const Muro = {
       // Cada una va a la columna que venga más corta.
       const c = altos.indexOf(Math.min(...altos));
       columnas[c].push(el);
-      altos[c] += p.driveUrl ? 1.2 : 0.7;
+      altos[c] += (p.driveUrl ? 1.2 : 0.7);
     });
 
     if (!posts.length) {
@@ -48,29 +48,81 @@ const Muro = {
   pieza(p) {
     const cancion = Musica.de(p);
     const nombres = Util.esc(Muro.nombres(p));
+    const autores = Novedades.autores(p).map(Datos.persona);
     // Una canción sola se muestra con la tapa del disco.
     const src = p.driveUrl ? Util.url(p.driveUrl.replace(/sz=w\d+/, "sz=w600"))
       : cancion && !p.descripcion ? Musica.tapa(cancion, 600) : "";
     const dicho = p.descripcion || p.titulo || Explicar.de(p)?.titulo || cancion?.nombre || "";
     const mas = Util.fotos(p).length - 1;
     const reacciones = Datos.reacciones.filter((r) => r.postId === p.id);
-    const comentarios = Datos.comentarios.filter((c) => c.postId === p.id).length;
+    const comentarios = Datos.comentarios.filter((c) => c.postId === p.id);
+    const charla = [reacciones.length && `${reacciones.length} reacciones`, comentarios.length && `${comentarios.length} comentarios`].filter(Boolean).join(" y ");
     // Siempre la misma inclinación para la misma publicación, y el mismo color de
     // nota para la misma persona.
-    const giro = [-2, 1.5, 2, -1.2, 0.8][[...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % 5];
+    const giro = [-1, 0.7, 1, -0.6, 0.4][[...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % 5];
     const color = Math.max(0, Datos.semilla.findIndex((f) => f.id === p.familiarId)) % 8;
-    return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}">
+    return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}${charla ? `. ${charla}` : ""}">
       <span class="hoja">
         ${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        <span class="de-quien">${Util.avatar(autores[0])}<strong>${Util.esc(autores[0].nombre)}${autores.length > 1 ? ` +${autores.length - 1}` : ""}</strong></span>
         ${p.tipo === "video" ? `<i>▶</i>` : ""}${mas > 0 ? `<b class="mas-fotos">+${mas}</b>` : ""}
         <span class="pie">
           ${dicho !== "" ? `<span class="dicho">${Util.esc(dicho)}</span>` : ""}
-          <span class="firma">${nombres}${cancion ? " ♪" : ""}, <time data-hace datetime="${Util.esc(p.fecha)}"></time></span>
-          ${reacciones.length || comentarios ? `<span class="cuentas">${reacciones.length ? `<span>${[...new Set(reacciones.map((r) => Util.esc(r.emoji)))].slice(0, 3).join("")} ${reacciones.length}</span>` : ""}${comentarios ? `<span>💬 ${comentarios}</span>` : ""}</span>` : ""}
+          <span class="firma">${cancion ? "♪ " : ""}<time data-hace datetime="${Util.esc(p.fecha)}"></time>${charla ? `<span class="cuentas">${reacciones.length ? `<span>${[...new Set(reacciones.map((r) => Util.esc(r.emoji)))].slice(0, 3).join("")} ${reacciones.length}</span>` : ""}${comentarios.length ? `<span>💬 ${comentarios.length}</span>` : ""}</span>` : ""}</span>
         </span>
       </span>
       ${p.ciudad ? `<span class="matasellos">${p.zonaHoraria ? `<strong>${Reloj.formatoHora(Muro.horaDe(p))}</strong>` : ""}<span>${Util.esc(p.pais || p.ciudad)}</span></span>` : ""}
+      ${Muro.globos(reacciones, comentarios)}
     </button>`;
+  },
+
+  // Lo que dijo la familia, para mostrar en un globo. Primero, lo último.
+  globos(reacciones, comentarios) {
+    const globo = (id, contenido) => {
+      const f = Datos.persona(id);
+      return `<span class="globo">${Util.avatar(f, "chico")}<span><strong>${Util.esc(f.nombre)}</strong> ${contenido}</span></span>`;
+    };
+    return [
+      ...comentarios.slice(-4).reverse().map((c) => globo(c.familiarId, `${Util.esc(c.texto)}${Pegatinas.chiquita(c)}`)),
+      ...reacciones.slice(-4).reverse().map((r) => globo(r.familiarId, `<span class="emoji">${Util.esc(r.emoji)}</span>`))
+    ].join("");
+  },
+
+  // Un solo globo por vez en toda la pantalla: aparece, se deja leer y se va. Le
+  // toca a la pieza que hace más que no habla, entre las que se están viendo.
+  turnarGlobos() {
+    const actual = document.querySelector(".globo.visible");
+    if (actual?.closest(".pieza").matches(":hover, :focus-visible")) return; // lo está leyendo
+    actual?.classList.remove("visible");
+    if (document.hidden || document.querySelector("dialog[open]") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tapado = innerWidth > 900 ? 0 : 150; // el menú de abajo, y lugar para el globo
+    const toca = [...document.querySelectorAll(".pieza:has(.globo)")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width && r.top > 0 && r.bottom < innerHeight - tapado;
+    }).sort((a, b) => (a.hablo || 0) - (b.hablo || 0))[0];
+    if (!toca) return;
+    const globos = toca.querySelectorAll(".globo");
+    toca.turno = ((toca.turno ?? -1) + 1) % globos.length;
+    toca.hablo = Date.now();
+    globos[toca.turno].classList.add("visible");
+    setTimeout(() => {
+      if (!toca.matches(":hover, :focus-visible")) globos[toca.turno].classList.remove("visible");
+    }, 5000);
+  },
+
+  // Al reaccionar, el emoji sale volando.
+  festejar(boton) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const { left, top, width } = boton.getBoundingClientRect();
+    for (let i = 0; i < 7; i++) {
+      const e = document.createElement("span");
+      e.className = "volador";
+      e.setAttribute("aria-hidden", "true");
+      e.textContent = boton.dataset.emoji;
+      e.style.cssText = `left: ${left + width / 2 - 14}px; top: ${top - 8}px; --x: ${(i - 3) * 24}px; --y: ${-110 - (i * 37) % 90}px; animation-delay: ${i * 45}ms`;
+      e.onanimationend = () => e.remove();
+      document.getElementById("dialogo-post").append(e);
+    }
   },
 
   // ---------- Una publicación abierta ----------
@@ -271,6 +323,7 @@ const Muro = {
       }
       if (boton.dataset.accion === "pegatina") Pegatinas.abrir(postId);
       if (boton.dataset.accion === "pegatina-texto") Pegatinas.abrir(postId, boton.form.texto);
+      if (boton.dataset.accion === "reaccionar" && boton.getAttribute("aria-pressed") === "false") Muro.festejar(boton);
       if (boton.dataset.accion === "reaccionar") Muro.reaccionar(postId, boton.dataset.emoji);
       if (boton.dataset.accion === "borrar" && confirm("¿Borrar esta publicación para todos?")) {
         await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarPublicacion", { postId }));
@@ -330,3 +383,4 @@ addEventListener("resize", () => {
   clearTimeout(Muro.espera);
   Muro.espera = setTimeout(() => Muro.redibujar?.(), 300);
 });
+setInterval(Muro.turnarGlobos, 7000);
