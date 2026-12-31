@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <!-- El "?v=2" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
+       algo en assets/css o assets/js, subir el número en index.html y perfil.html. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
@@ -11,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/img/icono-192.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/styles.css?v=2">
 </head>
 <body class="sin-sesion">
   <section id="entrada">
@@ -47,14 +49,14 @@
   <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt=""><button data-cerrar>Cerrar</button></dialog>
   <div id="avisos" role="status"></div>
 
-  <script src="assets/js/config.js"></script>
+  <script src="assets/js/config.js?v=2"></script>
   <script src="assets/vendor/luxon.min.js"></script>
-  <script src="assets/js/util.js"></script>
-  <script src="assets/js/reloj.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/sesion.js"></script>
-  <script src="assets/js/datos.js"></script>
-  <script src="assets/js/muro.js"></script>
-  <script src="assets/js/perfil.js"></script>
+  <script src="assets/js/util.js?v=2"></script>
+  <script src="assets/js/reloj.js?v=2"></script>
+  <script src="assets/js/api.js?v=2"></script>
+  <script src="assets/js/sesion.js?v=2"></script>
+  <script src="assets/js/datos.js?v=2"></script>
+  <script src="assets/js/muro.js?v=2"></script>
+  <script src="assets/js/perfil.js?v=2"></script>
 </body>
 </html>
