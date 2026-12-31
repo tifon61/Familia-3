@@ -151,3 +151,19 @@ test("si otra persona crea la hoja un instante antes, no falla", () => {
   assert.equal(b.pedir("leer").ok, true);
   assert.equal(b.pedir("publicar", { familiarId: "karen", descripcion: "hola" }).posts[0].descripcion, "hola");
 });
+
+test("figuritas: se guardan una vez, se validan y respetan el \"no\"", () => {
+  const b = crearBackend();
+  const molde = JSON.stringify({ m: "data:image/png;base64,AAAA", x: 0, y: 0.1, w: 0.5, h: 0.9, r: 0.6 });
+  const foto = (recorte) => b.pedir("publicar", { familiarId: "karen", ...FOTO, recorte }).posts.at(-1);
+  assert.equal(foto(molde).recorte, molde);
+  assert.equal(foto("no").recorte, "no");
+  assert.equal(foto('{"m":"javascript:alert(1)","x":0,"y":0,"w":1,"h":1,"r":1}').recorte, "");
+  const { id } = foto(undefined);
+  assert.equal(b.pedir("traerFoto", { familiarId: "mauri", postId: id }).foto, "data:image/jpeg;base64,aG9sYQ==");
+  const guardar = (recorte) => b.pedir("guardarRecorte", { familiarId: "mauri", postId: id, recorte });
+  assert.equal(guardar("cualquier cosa").ok, false);
+  const p = guardar(molde).posts.at(-1);
+  assert.deepEqual([p.recorte, p.familiarId, p.fileId !== ""], [molde, "karen", true]);
+  assert.equal(guardar("no").posts.at(-1).recorte, molde);
+});

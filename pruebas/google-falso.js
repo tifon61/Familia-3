@@ -41,6 +41,7 @@ function crearBackend({ clave = "prueba" } = {}) {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
+      base64Encode: (b) => Buffer.from(b).toString("base64"),
       base64Decode: (t) => Buffer.from(t, "base64"),
       newBlob: (bytes, tipo, nombre) => ({ bytes, tipo, nombre })
     },
@@ -53,7 +54,11 @@ function crearBackend({ clave = "prueba" } = {}) {
           return { getId: () => id, setSharing() {} };
         }
       }),
-      getFileById: (id) => ({ setTrashed: () => delete archivos[id] })
+      getFileById: (id) => ({
+        setTrashed: () => delete archivos[id],
+        getSize: () => archivos[id].bytes.length,
+        getBlob: () => ({ getBytes: () => archivos[id].bytes, getContentType: () => archivos[id].tipo })
+      })
     },
     ContentService: {
       MimeType: {},
