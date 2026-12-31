@@ -2,50 +2,59 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#16305c">
   <title>Perfil · Familia</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/img/icono-192.png">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
-<body>
-  <div class="background-mesh"></div>
+<body class="sin-sesion">
+  <section id="entrada">
+    <form>
+      <h1>Familia Alrededor del Mundo</h1>
+      <fieldset>
+        <legend>¿Quién sos?</legend>
+        <div class="quienes"></div>
+      </fieldset>
+      <label id="campo-clave" hidden>Clave de la familia
+        <input type="password" name="clave" autocomplete="current-password">
+      </label>
+      <p class="error-form" role="alert"></p>
+      <button class="principal">Entrar</button>
+    </form>
+  </section>
 
-  <div class="app-container">
-    <main style="max-width: 720px; margin: 0 auto;">
-      <a class="volver" href="index.html"><i class="fa-solid fa-arrow-left"></i> Volver al mapa</a>
+  <div id="app" class="angosta">
+    <header class="barra"><a href="index.html">← Volver al muro</a></header>
+    <section id="perfil-header" class="perfil-header"><p>Cargando...</p></section>
+    <button id="btn-editar" hidden>Editar mi perfil</button>
 
-      <section id="perfil-header" class="perfil-header glass-panel">
-        <p class="muted">Cargando...</p>
-      </section>
+    <form id="form-perfil" class="tarjeta" hidden>
+      <label>Nombre <input name="nombre" maxlength="60" required></label>
+      <label>Foto <input type="file" name="avatarArchivo" accept="image/*"></label>
+      <label>Sobre mí <textarea name="bio" maxlength="500" rows="2"></textarea></label>
+      <button type="submit" class="principal">Guardar</button>
+    </form>
 
-      <div id="aviso-backend" class="aviso" style="display:none"></div>
-
-      <button type="button" id="btn-toggle-editar" class="btn-geo" style="width:auto;display:inline-flex;align-items:center;gap:8px;margin-bottom:16px">
-        <i class="fa-solid fa-pen"></i> Editar este perfil
-      </button>
-
-      <form id="form-perfil" class="subir-form glass-panel" style="display:none;margin-bottom:24px">
-        <label><i class="fa-solid fa-user"></i> Nombre</label>
-        <input type="text" name="nombre" placeholder="Nombre">
-
-        <label><i class="fa-solid fa-camera"></i> Foto de perfil (opcional)</label>
-        <input type="file" name="avatarArchivo" accept="image/*">
-
-        <label><i class="fa-solid fa-pen-nib"></i> Sobre mí</label>
-        <textarea name="bio" placeholder="Contá algo sobre vos" rows="2"></textarea>
-
-        <button type="submit"><i class="fa-solid fa-check"></i> Guardar</button>
-      </form>
-
-      <h2 style="margin-bottom:14px;display:flex;align-items:center;gap:8px"><i class="fa-solid fa-images" style="color:var(--primary-color)"></i> Histórico</h2>
-      <section id="historico" class="historico"></section>
-    </main>
+    <section id="historico" aria-label="Publicaciones"></section>
   </div>
 
+  <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt=""><button data-cerrar>Cerrar</button></dialog>
+  <div id="avisos" role="status"></div>
+
   <script src="assets/js/config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
+  <script src="assets/vendor/luxon.min.js"></script>
+  <script src="assets/js/util.js"></script>
   <script src="assets/js/reloj.js"></script>
   <script src="assets/js/api.js"></script>
+  <script src="assets/js/sesion.js"></script>
+  <script src="assets/js/datos.js"></script>
+  <script src="assets/js/muro.js"></script>
   <script src="assets/js/perfil.js"></script>
 </body>
 </html>
