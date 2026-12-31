@@ -254,9 +254,9 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 #explicaciones:empty { display: none; }
 
 /* ---------- El muro ---------- */
-#feed, #historico { display: flex; align-items: flex-start; gap: 14px; padding-top: 12px; }
+#feed, #historico { display: flex; align-items: flex-start; gap: 16px; padding-top: 16px; }
 #feed .vacio, #historico .vacio { flex: 1; }
-.columna { flex: 1; min-width: 0; display: grid; gap: 20px; }
+.columna { flex: 1; min-width: 0; display: grid; gap: 28px; }
 .columna:nth-child(even) { margin-top: 26px; }
 .columna:only-child { max-width: 380px; }
 
@@ -267,7 +267,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 /* Mientras carga ocupa 4:5; después toma la forma real de la foto. */
 /* Las muy apaisadas se recortan un poco para que entre el texto; al abrir se ven enteras. */
 .hoja img { display: block; width: 100%; height: auto; min-height: 210px; object-fit: cover; aspect-ratio: auto 4 / 5; }
-.pie { display: grid; gap: 6px; padding: 16px 14px 14px; }
+.pie { display: grid; gap: 6px; padding: 40px 14px 14px; }
 .pieza:has(.matasellos) .hoja:not(:has(img)) .pie { padding-top: 50px; }
 .dicho { font: 600 1.15rem/1.2 var(--titulos); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
 .firma { font-size: .8125rem; line-height: 1.3; }
@@ -275,7 +275,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 .hoja img ~ .pie { position: absolute; inset: auto 0 0; padding: 48px 12px 11px; color: #fff; background: linear-gradient(#0000, #000a 45%, #000c); }
 .hoja img ~ .pie .dicho { font: 600 1rem/1.25 "Figtree", sans-serif; -webkit-line-clamp: 2; }
 .hoja i { position: absolute; inset: 0 0 30%; display: grid; place-items: center; font: 2.4rem sans-serif; color: #fff; text-shadow: 0 2px 8px #000a; }
-.mas-fotos { position: absolute; top: 8px; left: 8px; padding: 1px 9px; border-radius: 99px; background: #15161acc; color: #fff; font-size: .8125rem; }
+.mas-fotos { position: absolute; top: 32px; left: 8px; padding: 1px 9px; border-radius: 99px; background: #15161acc; color: #fff; font-size: .8125rem; }
 .pieza:has(.emojis > *) .hoja .pie { padding-bottom: 24px; }
 
 /* Los emojis asoman por el borde de la pieza y el globo cuelga abajo. */
@@ -304,6 +304,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 .volador { position: fixed; z-index: 3; font-size: 1.75rem; line-height: 1; pointer-events: none; animation: volar 1.1s ease-out both; }
 @keyframes volar { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.4); } }
 @media (prefers-reduced-motion: reduce) { .emojis > span { animation: none; } .globo { transition: none; } }
+
+/* Quién la subió: su cara y su nombre, en su color, asomando arriba. */
+.de-quien {
+  position: absolute; top: -13px; left: -5px; max-width: calc(100% - 56px);
+  display: flex; align-items: center; gap: 7px; padding: 3px 12px 3px 3px;
+  border: 2px solid #fff; border-radius: 99px; background: var(--nota); box-shadow: 0 3px 10px var(--sombra);
+  font-size: 1rem; line-height: 1.2;
+}
+.de-quien strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-quien .avatar { width: 34px; height: 34px; }
 
 .matasellos {
   position: absolute; top: -12px; right: -6px; width: 66px; height: 66px;

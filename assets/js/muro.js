@@ -48,6 +48,7 @@ const Muro = {
   pieza(p) {
     const cancion = Musica.de(p);
     const nombres = Util.esc(Muro.nombres(p));
+    const autores = Novedades.autores(p).map(Datos.persona);
     // Una canción sola se muestra con la tapa del disco.
     const src = p.driveUrl ? Util.url(p.driveUrl.replace(/sz=w\d+/, "sz=w600"))
       : cancion && !p.descripcion ? Musica.tapa(cancion, 600) : "";
@@ -66,9 +67,10 @@ const Muro = {
         ${p.tipo === "video" ? `<i>▶</i>` : ""}${mas > 0 ? `<b class="mas-fotos">+${mas}</b>` : ""}
         <span class="pie">
           ${dicho !== "" ? `<span class="dicho">${Util.esc(dicho)}</span>` : ""}
-          <span class="firma">${nombres}${cancion ? " ♪" : ""}, <time data-hace datetime="${Util.esc(p.fecha)}"></time></span>
+          <span class="firma">${cancion ? "♪ " : ""}<time data-hace datetime="${Util.esc(p.fecha)}"></time></span>
         </span>
       </span>
+      <span class="de-quien">${Util.avatar(autores[0])}<strong>${Util.esc(autores[0].nombre)}${autores.length > 1 ? ` +${autores.length - 1}` : ""}</strong></span>
       ${p.ciudad ? `<span class="matasellos">${p.zonaHoraria ? `<strong>${Reloj.formatoHora(Muro.horaDe(p))}</strong>` : ""}<span>${Util.esc(p.pais || p.ciudad)}</span></span>` : ""}
       ${Muro.charla(reacciones, comentarios)}
     </button>`;
