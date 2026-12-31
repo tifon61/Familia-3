@@ -327,6 +327,23 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 #dialogo-post { width: min(620px, calc(100vw - 32px)); max-height: 92vh; }
 .cierre { position: sticky; top: 0; z-index: 2; height: 0; display: flex; justify-content: flex-end; }
 .cierre button { margin: 8px 8px 0 0; font-size: 1.5rem; line-height: 1; }
+/* ---------- Collage del día ---------- */
+#dialogo-collage { width: min(760px, calc(100vw - 32px)); height: 92vh; padding: 14px; }
+#dialogo-collage[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
+.dia-collage { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: center; }
+.dia-collage button { font-size: 1.7rem; line-height: 1; padding-bottom: 4px; }
+.dia-collage button:disabled { opacity: .3; cursor: default; }
+#mesa-collage { display: grid; place-items: center; min-width: 0; cursor: pointer; }
+#collage { position: relative; }
+#collage > div { position: absolute; padding: 4px; transition: left .6s, top .6s, width .6s, height .6s, rotate .6s, opacity .4s; }
+#collage > .afuera { opacity: 0; }
+#collage img, .nota-collage::before { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 5px; box-shadow: 0 3px 10px var(--sombra); }
+.nota-collage { display: grid; align-content: center; gap: .3em; color: var(--oscuro); }
+.nota-collage::before { content: ""; position: absolute; inset: 4px; width: auto; height: auto; z-index: -1; background: var(--nota); }
+.nota-collage p { padding: 0 .7em; font: 600 1em/1.2 var(--titulos); }
+.nota-collage small { padding: 0 1em; font-size: max(.65em, 9px); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { #collage > div { transition: none; } }
+
 #dialogo-publicar { width: min(560px, calc(100vw - 32px)); }
 #dialogo-publicar #con-lugar { display: block; }
 
@@ -524,6 +541,7 @@ h1 { font-size: 1.8rem; }
   #pestanas svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #pestanas [aria-current] { color: var(--acento); }
   #pestanas b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--boton); color: var(--oscuro); }
+  #dialogo-collage { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
   #dialogo-post { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
   .perfil-header .avatar.grande { width: 72px; height: 72px; }
 }
