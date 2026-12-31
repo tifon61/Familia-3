@@ -38,7 +38,8 @@ function html(p, siguiente, soyYo) {
     if (r.clase === "resena") return `<p><a href="resenas.html">${Util.esc(r.titulo)}</a> ${Util.estrellas(r.puntaje)}</p>`;
     const foto = r.tipo === "foto" && r.driveUrl;
     return `<div class="recuerdo">
-      ${foto ? `<button class="miniatura" data-accion="ampliar" aria-label="Ampliar la foto"><img src="${Util.url(r.driveUrl)}" alt="Foto en ${Util.esc(p.ciudad)}" loading="lazy"></button>` : ""}
+      ${foto ? `<div class="miniaturas" data-fotos>${Util.fotos(r).map((u) =>
+        `<button class="miniatura" data-accion="ampliar" aria-label="Ampliar la foto"><img src="${Util.url(u)}" alt="Foto en ${Util.esc(p.ciudad)}" loading="lazy"></button>`).join("")}</div>` : ""}
       <p class="texto">${Util.esc(r.descripcion) || (foto ? "" : "Publicó un video")}</p></div>`;
   }).join("");
   return `

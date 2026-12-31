@@ -5,7 +5,19 @@
 const Novedades = {
   autores: (p) => [p.familiarId, ...String(p.con || "").split(",").filter(Boolean)],
 
-  armar({ posts = [], reacciones = [], comentarios = [] }, yo, nombre) {
+  cita: (texto) => (String(texto).length > 90 ? String(texto).slice(0, 90) + "…" : String(texto)),
+
+  describir(p) {
+    let fotos = 0;
+    try { fotos = p.fotos ? JSON.parse(p.fotos).length + 1 : 0; } catch { /* se dice "una foto" */ }
+    const que = p.tipo === "video" ? "publicó un video" : fotos > 1 ? `publicó ${fotos} fotos`
+      : p.tipo === "foto" ? "publicó una foto" : p.cancion && !p.descripcion ? "compartió una canción" : "publicó";
+    return p.descripcion ? `${que}: “${Novedades.cita(p.descripcion)}”` : que;
+  },
+
+  // "desde": a partir de qué fecha contar también las publicaciones de los demás
+  // ("no" o vacío si esta persona no quiere enterarse de cada una).
+  armar({ posts = [], reacciones = [], comentarios = [] }, yo, nombre, desde) {
     const porId = new Map(posts.map((p) => [p.id, p]));
     const esMia = (p) => Novedades.autores(p).includes(yo);
     const lista = [];
@@ -13,6 +25,8 @@ const Novedades = {
     posts.forEach((p) => {
       if (p.familiarId !== yo && esMia(p)) {
         lista.push({ id: `con-${p.id}`, postId: p.id, familiarId: p.familiarId, fecha: p.fecha, texto: "publicó algo con vos" });
+      } else if (!esMia(p) && desde && desde !== "no" && p.fecha > desde) {
+        lista.push({ id: `p-${p.id}`, postId: p.id, familiarId: p.familiarId, fecha: p.fecha, texto: Novedades.describir(p) });
       }
     });
     reacciones.forEach((r) => {
@@ -26,8 +40,7 @@ const Novedades = {
       const enCharla = comentarios.some((o) => o.postId === p.id && o.familiarId === yo && o.fecha < c.fecha);
       if (!esMia(p) && !enCharla) return;
       const donde = esMia(p) ? "tu publicación" : p.familiarId === c.familiarId ? "su publicación" : `la publicación de ${nombre(p.familiarId)}`;
-      const cita = String(c.texto).length > 90 ? String(c.texto).slice(0, 90) + "…" : c.texto;
-      lista.push({ id: `c-${c.id}`, postId: p.id, familiarId: c.familiarId, fecha: c.fecha, texto: `comentó ${donde}: “${cita}”` });
+      lista.push({ id: `c-${c.id}`, postId: p.id, familiarId: c.familiarId, fecha: c.fecha, texto: `comentó ${donde}: “${Novedades.cita(c.texto)}”` });
     });
     // Las fechas son todas de la misma forma (ISO), así que se comparan como texto.
     return lista.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).slice(0, 40);

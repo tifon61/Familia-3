@@ -248,3 +248,38 @@ test("canciones: se buscan, se guardan y solo se aceptan las de Apple", () => {
   }
   assert.equal(JSON.parse(publicar({ ...canciones[0], link: "https://malo.com" }).posts.at(-1).cancion).link, "");
 });
+
+test("varias fotos: se guardan en orden y se borran todas", () => {
+  const b = crearBackend();
+  const p = b.pedir("publicar", { familiarId: "karen", ...FOTO, masFotos: [FOTO, FOTO] }).posts[0];
+  const otras = JSON.parse(p.fotos);
+  assert.deepEqual([p.fileId, ...otras.map((f) => f.fileId)], Object.keys(b.archivos));
+  assert.equal(new Set(Object.keys(b.archivos)).size, 3);
+  assert.equal(b.pedir("publicar", { familiarId: "karen", ...FOTO }).posts[1].fotos, "");
+  b.pedir("borrarPublicacion", { familiarId: "karen", postId: p.id });
+  assert.equal(Object.keys(b.archivos).length, 1);
+});
+
+test("varias fotos: si algo no sirve, no queda nada a medias", () => {
+  const b = crearBackend();
+  const mal = (datos) => assert.equal(b.pedir("publicar", { familiarId: "karen", ...FOTO, ...datos }).ok, false);
+  mal({ masFotos: Array(10).fill(FOTO) });
+  mal({ masFotos: [{ ...FOTO, mimeType: "video/mp4" }] });
+  mal({ mimeType: "video/mp4", masFotos: [FOTO] });
+  mal({ masFotos: [FOTO, { mimeType: "image/png" }] }); // la tercera llega rota
+  assert.deepEqual([Object.keys(b.archivos).length, b.pedir("leer").posts.length], [0, 0]);
+});
+
+test("aviso de publicaciones nuevas: solo a quien lo pidió, una vez y nunca al autor", () => {
+  const { b, avisados } = conAparatos("paola", "misa");
+  for (const f of ["karen", "mauri"]) b.pedir("suscribir", { familiarId: f, endpoint: APARATO(f), todo: "si" });
+  const { id } = b.pedir("publicar", { familiarId: "karen", descripcion: "x", con: "mauri,misa" }).posts[0];
+  assert.deepEqual(avisados(), ["mauri", "misa"]);
+  b.pedir("publicar", { familiarId: "paola", descripcion: "y" });
+  assert.deepEqual(avisados(), ["karen", "mauri"]);
+  b.pedir("comentar", { familiarId: "misa", postId: id, texto: "z" }); // "todo" es solo publicaciones
+  assert.deepEqual(avisados(), ["karen", "mauri"]);
+  b.pedir("suscribir", { familiarId: "mauri", endpoint: APARATO("mauri"), todo: "no" });
+  b.pedir("publicar", { familiarId: "paola", descripcion: "y" });
+  assert.deepEqual(avisados(), ["karen"]);
+});

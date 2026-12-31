@@ -72,7 +72,10 @@ function crearBackend({ clave = "prueba" } = {}) {
       computeHmacSha256Signature: (t, k) => conSigno(crypto.createHmac("sha256", k).update(t).digest()),
       base64EncodeWebSafe: (bytes) => sinSigno(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"),
       getUuid: () => crypto.randomUUID(),
-      base64Decode: (t) => Buffer.from(t, "base64"),
+      base64Decode: (t) => {
+        if (typeof t !== "string") throw new Error("Parámetros incorrectos"); // como Google
+        return Buffer.from(t, "base64");
+      },
       newBlob: (bytes, tipo, nombre) => ({ bytes, tipo, nombre, getBytes: () => conSigno(Buffer.from(bytes)) })
     },
     DriveApp: {

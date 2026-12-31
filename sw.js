@@ -1,6 +1,6 @@
 // "Service worker": un archivo que el navegador puede despertar aunque la app
 // esté cerrada. Llega un aviso vacío, va a buscar qué pasó y lo muestra.
-importScripts("assets/js/novedades.js?v=11");
+importScripts("assets/js/novedades.js?v=12");
 
 const SITIO = self.registration.scope;
 const caja = () => caches.open("familia-avisos");
@@ -24,7 +24,7 @@ async function avisar() {
       body: JSON.stringify({ accion: "leer", clave: yo.clave, familiarId: yo.familiarId }),
       signal: AbortSignal.timeout(20000)
     }).then((r) => r.json());
-    const lista = Novedades.armar(datos, yo.familiarId, (id) => nombres[id] || id);
+    const lista = Novedades.armar(datos, yo.familiarId, (id) => nombres[id] || id, yo.desde);
     const previo = await (await caja()).match("avisado");
     const avisado = previo ? await previo.text() : "";
     nuevas = lista.filter((n) => n.fecha > avisado).slice(0, avisado ? 3 : 1);

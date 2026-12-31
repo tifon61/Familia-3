@@ -39,10 +39,11 @@ const Collage = {
     // Una canción sola se muestra con la tapa del disco.
     const src = p.driveUrl ? Util.url(p.driveUrl.replace(/sz=w\d+/, "sz=w600"))
       : cancion && !p.descripcion ? Musica.tapa(cancion, 600) : "";
+    const mas = Util.fotos(p).length - 1;
     const pie = `<span class="pie">${Util.avatar(autor, "chico")}<span>${Util.esc(nombres)}${cancion ? ` <span aria-label="con música">♪</span>` : ""}</span></span>`;
     return src
       ? `<button class="pieza" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Ver la publicación de ${Util.esc(nombres)}">
-          <img src="${src}" alt="" loading="lazy" onerror="this.closest('.pieza').remove()">${p.tipo === "video" ? `<i>▶</i>` : ""}${pie}</button>`
+          <img src="${src}" alt="" loading="lazy" onerror="this.closest('.pieza').remove()">${p.tipo === "video" ? `<i>▶</i>` : ""}${mas > 0 ? `<b aria-label="y ${mas} más">+${mas}</b>` : ""}${pie}</button>`
       : `<button class="pieza nota-dia cielo ${Sol.cielo(autor)}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg">
           <span class="dicho">${Util.esc(p.descripcion)}</span>${pie}</button>`;
   },

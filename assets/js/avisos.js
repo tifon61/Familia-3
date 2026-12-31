@@ -7,10 +7,22 @@ const Avisos = {
   // Hasta qué fecha ya miró esta persona, en este aparato.
   claveVisto: () => `familia.visto.${Sesion.actual.familiarId}`,
 
+  // ¿Quiere enterarse de cada publicación? Se guarda desde cuándo (las de antes no
+  // cuentan como novedad) o "no". Viene activado, y es por aparato.
+  claveTodo: () => `familia.todo.${Sesion.actual.familiarId}`,
+  desde: () => localStorage.getItem(Avisos.claveTodo()),
+  quiereTodo: () => (Avisos.desde() === "no" ? "no" : "si"),
+
+  elegirTodo(si) {
+    const ultima = Datos.posts.map((p) => p.fecha).sort().pop();
+    localStorage.setItem(Avisos.claveTodo(), si ? ultima || new Date(0).toISOString() : "no");
+  },
+
   dibujar() {
+    if (Datos.fresco && Datos.posts.length && !Avisos.desde()) Avisos.elegirTodo(true);
     const anterior = Avisos.lista[0]?.fecha;
     const nombre = (id) => Datos.persona(id).nombre;
-    Avisos.lista = Novedades.armar(Datos, Sesion.actual.familiarId, nombre);
+    Avisos.lista = Novedades.armar(Datos, Sesion.actual.familiarId, nombre, Avisos.desde());
     const ultima = Avisos.lista[0]?.fecha || "";
     // Primera vez en este aparato: lo de antes ya se da por visto.
     if (Datos.posts.length && localStorage.getItem(Avisos.claveVisto()) === null) localStorage.setItem(Avisos.claveVisto(), ultima);
@@ -46,7 +58,7 @@ const Avisos = {
       const f = Datos.persona(n.familiarId);
       return `<li class="${n.fecha > visto ? "nueva" : ""}"><button data-post="${Util.esc(n.postId)}">
         ${Util.avatar(f)}<span><strong>${Util.esc(f.nombre)}</strong> ${Util.esc(n.texto)} <small>${Util.hace(n.fecha)}</small></span></button></li>`;
-    }).join("") || `<li class="vacio">Cuando alguien reaccione, comente o publique algo con vos, aparece acá.</li>`;
+    }).join("") || `<li class="vacio">Cuando haya algo nuevo, aparece acá.</li>`;
     Avisos.dibujarPermiso();
     document.getElementById("dialogo-avisos").showModal();
     localStorage.setItem(Avisos.claveVisto(), Avisos.lista[0]?.fecha || visto);
@@ -94,7 +106,10 @@ const Avisos = {
   dibujarPermiso() {
     const boton = document.getElementById("btn-permiso");
     const nota = document.getElementById("nota-permiso");
-    const iphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+    // El iPad dice ser una Mac: se lo reconoce porque tiene pantalla táctil.
+    const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const iphone = apple && !navigator.standalone;
+    document.querySelector("#con-todo input").checked = Avisos.quiereTodo() === "si";
     const activos = Avisos.activos();
     boton.hidden = !Datos.clavePush || !Avisos.soporta() || iphone;
     boton.textContent = activos ? "Desactivar en este aparato" : "Avisarme aunque la app esté cerrada";
@@ -121,8 +136,13 @@ const Avisos = {
         ? "Brave trae los avisos apagados. En brave://settings/privacy activá “Usar los servicios de Google para mensajería push”, reiniciá Brave y probá de nuevo."
         : "El navegador no pudo activar los avisos.");
     }
-    await Datos.enviar("suscribir", { endpoint: sub.endpoint });
-    localStorage.setItem(Avisos.CLAVE, JSON.stringify({ familiarId: Sesion.actual.familiarId, endpoint: sub.endpoint }));
+    await Avisos.suscribir(sub.endpoint);
+  },
+
+  async suscribir(endpoint) {
+    const todo = Avisos.quiereTodo();
+    await Api.pedir("suscribir", { endpoint, todo });
+    localStorage.setItem(Avisos.CLAVE, JSON.stringify({ familiarId: Sesion.actual.familiarId, endpoint, todo }));
   },
 
   async desactivar() {
@@ -143,6 +163,7 @@ const Avisos = {
       const registro = await navigator.serviceWorker.getRegistration();
       const sub = await registro?.pushManager.getSubscription();
       if (sub?.endpoint !== Avisos.guardado().endpoint) await Avisos.activar();
+      else if (Avisos.guardado().todo !== Avisos.quiereTodo() && Datos.conVariasFotos) await Avisos.suscribir(sub.endpoint);
     } catch (err) {
       console.warn("No se pudo revisar la suscripción:", err);
     }
@@ -154,6 +175,7 @@ const Avisos = {
     const nota = JSON.stringify({
       url: new URL(APP_CONFIG.APPS_SCRIPT_URL, location.href).href,
       ...Sesion.actual,
+      desde: Avisos.desde(),
       nombres: Object.fromEntries(Datos.familiares.map((f) => [f.id, f.nombre]))
     });
     if (nota === Avisos.notaSw) return;
@@ -179,6 +201,22 @@ document.getElementById("btn-permiso").onclick = async (e) => {
   await Util.conEspera(e.target, "Un momento...", activos ? Avisos.desactivar : Avisos.activar);
   Avisos.dibujarPermiso();
   Avisos.contarleAlSw();
+};
+document.querySelector("#con-todo input").onchange = async (e) => {
+  const casilla = e.target;
+  const antes = Avisos.desde();
+  Avisos.elegirTodo(casilla.checked);
+  if (Avisos.activos()) {
+    casilla.disabled = true;
+    try {
+      await Avisos.suscribir(Avisos.guardado().endpoint);
+    } catch (err) {
+      localStorage.setItem(Avisos.claveTodo(), antes); // que diga lo que de verdad quedó
+      Util.avisar(err.message, true);
+    }
+    casilla.disabled = false;
+  }
+  Avisos.dibujar();
 };
 navigator.serviceWorker?.addEventListener("message", (e) => {
   if (e.data?.ir) Avisos.ir(e.data.ir);

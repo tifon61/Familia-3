@@ -5,11 +5,11 @@ const Fondo = {
 
   fotos() {
     return [...Datos.posts.filter((p) => p.tipo === "foto"), ...Datos.resenas]
-      .filter((x) => x.driveUrl && Util.url(x.driveUrl))
       .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
+      .flatMap(Util.fotos)
       .slice(0, Fondo.MAXIMO)
       // Drive achica la imagen a pedido: para un mosaico alcanza con 400 px.
-      .map((x) => x.driveUrl.replace(/sz=w\d+/, "sz=w400"));
+      .map((u) => u.replace(/sz=w\d+/, "sz=w400"));
   },
 
   dibujar() {
