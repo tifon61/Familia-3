@@ -1,0 +1,173 @@
+// Las publicaciones: se usan en la home (todas) y en el perfil (de una persona).
+const Muro = {
+  EMOJIS: ["❤️", "😂", "😮", "👏", "🥹"],
+
+  // Solo reemplaza las publicaciones que cambiaron. Si se redibujara todo, se
+  // cortaría el video que alguien está mirando o el comentario a medio escribir.
+  // (Es la misma idea, en chiquito, que usa React.)
+  dibujar(cont, posts, textoVacio) {
+    const actuales = new Map([...cont.querySelectorAll(".postal")].map((el) => [el.dataset.id, el]));
+    cont.querySelector(".vacio")?.remove();
+    if (!posts.length) cont.innerHTML = `<p class="vacio">${Util.esc(textoVacio)}</p>`;
+
+    posts.forEach((p, i) => {
+      const html = Muro.html(p);
+      let el = actuales.get(p.id);
+      actuales.delete(p.id);
+      if (!el || el.htmlPrevio !== html) {
+        const nuevo = document.createElement("article");
+        nuevo.className = "postal";
+        nuevo.dataset.id = p.id;
+        nuevo.innerHTML = html;
+        nuevo.htmlPrevio = html;
+        if (el) {
+          const antes = el.querySelector(".comentar input");
+          const despues = nuevo.querySelector(".comentar input");
+          const conFoco = antes && document.activeElement === antes;
+          if (antes && despues) despues.value = antes.value;
+          el.replaceWith(nuevo);
+          if (conFoco) despues.focus();
+        }
+        el = nuevo;
+      }
+      if (cont.children[i] !== el) cont.insertBefore(el, cont.children[i] || null);
+    });
+    actuales.forEach((el) => el.remove());
+    Muro.actualizarFechas();
+  },
+
+  actualizarFechas() {
+    document.querySelectorAll("time[data-hace]").forEach((t) => (t.textContent = Util.hace(t.dateTime)));
+  },
+
+  html(p) {
+    const autor = Datos.persona(p.familiarId);
+    const yo = Sesion.actual.familiarId;
+    const comentarios = Datos.comentarios.filter((c) => c.postId === p.id);
+    const tiempo = (fecha) => `<time data-hace datetime="${Util.esc(fecha)}"></time>`;
+
+    return `
+      <header>
+        <a class="autor" href="perfil.html?id=${encodeURIComponent(autor.id)}">
+          ${Util.avatar(autor)}<strong>${Util.esc(autor.nombre)}</strong>
+        </a>
+        ${tiempo(p.fecha)}
+        ${p.familiarId === yo && !Api.backendViejo ? `<button class="enlace" data-accion="borrar">Borrar</button>` : ""}
+      </header>
+      ${Muro.sello(p)}
+      ${p.titulo ? `<p class="texto"><strong>${Util.esc(p.titulo)}</strong></p>` : ""}
+      ${p.descripcion !== "" ? `<p class="texto">${Util.esc(p.descripcion)}</p>` : ""}
+      ${Muro.media(p, autor)}
+      ${Api.backendViejo ? "" : `
+        ${Muro.reacciones(p)}
+        ${comentarios.length ? `<ul class="comentarios">${comentarios.map((c) => {
+          const f = Datos.persona(c.familiarId);
+          return `<li>${Util.avatar(f, "chico")}<div><strong>${Util.esc(f.nombre)}</strong> ${Util.esc(c.texto)}
+            <small>${tiempo(c.fecha)}${c.familiarId === yo ? ` <button class="enlace" data-accion="borrar-comentario" data-comentario="${Util.esc(c.id)}">Borrar</button>` : ""}</small></div></li>`;
+        }).join("")}</ul>` : ""}
+        <form class="comentar">
+          <input name="texto" maxlength="1000" placeholder="Escribí un comentario" aria-label="Comentario para ${Util.esc(autor.nombre)}" autocomplete="off" required>
+          <button>Enviar</button>
+        </form>`}`;
+  },
+
+  media(p, autor) {
+    if (p.tipo === "video" && p.fileId) {
+      return `<iframe class="media" title="Video de ${Util.esc(autor.nombre)}" loading="lazy" src="https://drive.google.com/file/d/${encodeURIComponent(p.fileId)}/preview" allowfullscreen></iframe>`;
+    }
+    if (!p.driveUrl) return "";
+    const src = Util.url(p.driveUrl);
+    return `<button class="media" data-accion="ampliar" aria-label="Ampliar la foto"><img src="${src}" alt="Foto de ${Util.esc(autor.nombre)}" loading="lazy"></button>`;
+  },
+
+  // El matasellos: desde dónde y a qué hora LOCAL se publicó.
+  sello(p) {
+    if (!p.ciudad) return "";
+    const dt = luxon.DateTime.fromISO(p.fecha).setZone(p.zonaHoraria || Reloj.local()).setLocale("es");
+    const corto = (t) => Util.esc(String(t).toUpperCase().slice(0, 18));
+    const arriba = `arco-a-${Util.esc(p.id)}`;
+    const abajo = `arco-b-${Util.esc(p.id)}`;
+    const descripcion = `Desde ${Util.lugar(p)}${p.zonaHoraria ? `, a las ${Reloj.formatoHora(dt)} de allá` : ""}`;
+    return `
+      <svg class="sello" viewBox="0 0 100 100" role="img" aria-label="${Util.esc(descripcion)}">
+        <title>${Util.esc(descripcion)}</title>
+        <defs>
+          <path id="${arriba}" d="M 15 50 A 35 35 0 0 1 85 50"/>
+          <path id="${abajo}" d="M 8.500 50 A 41.500 41.500 0 0 0 91.500 50"/>
+        </defs>
+        <circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="29"/>
+        <text><textPath href="#${arriba}" startOffset="50%">${corto(p.ciudad)}</textPath></text>
+        <text><textPath href="#${abajo}" startOffset="50%">${corto(p.pais)}</textPath></text>
+        ${p.zonaHoraria ? `<text class="hora" x="50" y="52">${Reloj.formatoHora(dt)}</text>` : ""}
+        <text x="50" y="${p.zonaHoraria ? 64 : 53}">${Util.esc(dt.toFormat("d LLL").toUpperCase())}</text>
+      </svg>`;
+  },
+
+  reacciones(p) {
+    const todas = Datos.reacciones.filter((r) => r.postId === p.id);
+    const mia = todas.find((r) => r.familiarId === Sesion.actual.familiarId)?.emoji;
+    return `
+      <div class="reacciones">
+        ${Muro.EMOJIS.map((e) => {
+          const n = todas.filter((r) => r.emoji === e).length;
+          return `<button data-accion="reaccionar" data-emoji="${e}" aria-pressed="${e === mia}" aria-label="Reaccionar con ${e}">${e}${n ? `<span>${n}</span>` : ""}</button>`;
+        }).join("")}
+        ${todas.length ? `<small>${todas.map((r) => Util.esc(Datos.persona(r.familiarId).nombre)).join(", ")}</small>` : ""}
+      </div>`;
+  },
+
+  // Un solo "escuchador" en el contenedor atiende los clics de todas las
+  // publicaciones, incluso las que aparezcan después (delegación de eventos).
+  escuchar(cont) {
+    cont.addEventListener("click", async (e) => {
+      const boton = e.target.closest("[data-accion]");
+      if (!boton) return;
+      const postId = boton.closest(".postal").dataset.id;
+
+      if (boton.dataset.accion === "ampliar") {
+        const visor = document.getElementById("visor");
+        const img = boton.querySelector("img");
+        visor.querySelector("img").src = img.src.replace(/sz=w\d+/, "sz=w2000");
+        visor.querySelector("img").alt = img.alt;
+        visor.showModal();
+      }
+      if (boton.dataset.accion === "reaccionar") Muro.reaccionar(postId, boton.dataset.emoji);
+      if (boton.dataset.accion === "borrar" && confirm("¿Borrar esta publicación para todos?")) {
+        await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarPublicacion", { postId }));
+      }
+      if (boton.dataset.accion === "borrar-comentario" && confirm("¿Borrar este comentario?")) {
+        await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarComentario", { comentarioId: boton.dataset.comentario }));
+      }
+    });
+
+    cont.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = e.target.texto;
+      const texto = input.value.trim();
+      const postId = e.target.closest(".postal").dataset.id;
+      if (!texto) return;
+      input.value = "";
+      const ok = await Util.conEspera(e.target.querySelector("button"), "Enviando...", () => Datos.enviar("comentar", { postId, texto }));
+      // Si falló, se devuelve lo escrito para no perderlo.
+      if (!ok) input.value = texto;
+    });
+  },
+
+  // "Interfaz optimista": se pinta al toque y después se confirma con Google.
+  async reaccionar(postId, emoji) {
+    const antes = Datos.reacciones;
+    const familiarId = Sesion.actual.familiarId;
+    const esMia = (r) => r.postId === postId && r.familiarId === familiarId;
+    const previa = antes.find(esMia);
+    Datos.reacciones = antes.filter((r) => !esMia(r));
+    if (previa?.emoji !== emoji) Datos.reacciones.push({ postId, familiarId, emoji });
+    Datos.alCambiar();
+    try {
+      await Datos.enviar("reaccionar", { postId, emoji });
+    } catch (err) {
+      Datos.reacciones = antes;
+      Datos.alCambiar();
+      Util.avisar(err.message, true);
+    }
+  }
+};

@@ -1,56 +1,52 @@
 # Familia Alrededor del Mundo
 
-App para compartir en familia qué hora es y qué está haciendo cada uno: un
-mapa mundial con la ubicación de cada persona, relojes en vivo por zona
-horaria, y un muro familiar donde cualquiera puede contar dónde está y
-subir fotos o videos.
+Una red social privada para una familia repartida por el mundo: qué hora es
+donde está cada uno, qué anda haciendo, dónde está (si quiere compartirlo) y
+un muro con fotos, videos, reacciones y comentarios.
 
-## Cómo funciona (para entender el código)
+## Probarla en tu computadora
 
-No hay servidor propio ni base de datos tradicional. Todo corre en dos
-lugares gratuitos:
+Con Node instalado, sin instalar nada más y sin tocar los datos reales:
 
-| Parte | Dónde vive | Qué hace |
-|---|---|---|
-| Sitio (HTML/CSS/JS) | GitHub Pages | Muestra el mapa, los relojes, el muro y los perfiles. Es 100% estático: no hay build, no hay backend propio. |
-| Lista de familiares | `data/familiares.json` en este repo | Quiénes son: nombre, avatar, bio, y una ubicación/zona horaria *inicial*. Se edita a mano y se sube con `git push`. |
-| Ubicación actual + muro (fotos/videos) + perfil editable | Google Drive + Google Sheets, vía un script de Google Apps Script | Cuando alguien hace "check-in" desde la home, el script actualiza la hoja "Ubicaciones" y agrega la publicación a "Publicaciones". Cuando alguien edita su nombre/foto/bio desde su perfil, se guarda en la hoja "Perfiles". El sitio combina las tres para armar el mapa, las tarjetas y el muro. |
+```bash
+node pruebas/servidor.js
+```
 
-### Piezas clave del código
+Abrí http://localhost:8000 y entrá con la clave `prueba`.
 
-- `assets/js/reloj.js`: usa [Luxon](https://moment.github.io/luxon/) para
-  calcular la hora actual en cualquier zona horaria IANA (ej.
-  `Europe/Paris`, `Australia/Sydney`), manejando correctamente los cambios
-  de horario de verano.
-- `assets/js/api.js`: todo lo que habla con el backend de Google — pedir
-  datos, publicar, convertir un archivo a base64, pedir la ubicación del
-  navegador y (best-effort) convertir lat/lon en ciudad/país.
-- `assets/js/main.js`: dibuja el mapa con [Leaflet](https://leafletjs.com/),
-  las tarjetas de la home con la hora de cada uno, el formulario de
-  check-in, y el muro familiar (todas las publicaciones, de todos,
-  ordenadas por fecha).
-- `assets/js/perfil.js`: la vista de una sola persona — su hora, su
-  ubicación actual, y solo sus publicaciones.
-- `google-apps-script/Code.gs`: el "backend". `doGet` devuelve las
-  publicaciones y las ubicaciones guardadas; `doPost` recibe un check-in
-  (actualiza la ubicación de esa persona) y, si viene con texto o archivo,
-  también crea una publicación nueva en el muro.
+Pruebas del backend:
 
-### El formulario de "check-in"
+```bash
+node --test pruebas/*.test.js
+```
 
-Cuando alguien completa dónde está en la home:
+## Cómo funciona
 
-1. Puede tocar "Usar mi ubicación actual" — el navegador pide permiso de
-   geolocalización, y la app intenta convertir esas coordenadas en
-   ciudad/país automáticamente (usando el servicio gratuito
-   [Nominatim](https://nominatim.org/) de OpenStreetMap). Si falla, se
-   completa a mano.
-2. La zona horaria se detecta sola con `Intl.DateTimeFormat().resolvedOptions().timeZone`
-   — es la zona horaria configurada en su propio dispositivo, así que no
-   hace falta ningún servicio externo para eso.
-3. Al publicar, esa ubicación queda guardada como "la última conocida" de
-   esa persona (mueve su marcador en el mapa) y, si escribió algo o subió
-   una foto, también aparece como una publicación nueva en el muro.
+```
+navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (datos)
+   HTML + CSS + JS              revisa la clave               Google Drive (fotos)
+```
+
+| Archivo | Qué hace |
+|---|---|
+| `data/familiares.json` | Quiénes son, con ciudad y zona horaria iniciales |
+| `google-apps-script/Code.gs` | El backend. Cada hoja de la planilla es una tabla |
+| `assets/js/datos.js` | La única copia de los datos en el navegador; cuando cambia, se redibuja |
+| `assets/js/api.js` | Backend, GPS, búsqueda de ciudades, clima, achicar fotos |
+| `assets/js/sesion.js` | Entrada con nombre y clave |
+| `assets/js/muro.js` | Publicaciones, reacciones y comentarios |
+| `assets/js/reloj.js` | Zonas horarias y posición del Sol |
+| `assets/js/mapa.js` | Mapa con la sombra de la noche |
+| `assets/js/main.js`, `perfil.js` | Lo propio de cada página |
+| `pruebas/` | Un Google de mentira para correr el backend real en tu compu |
+
+### Ideas para aprender leyendo el código
+
+- **XSS**: `Util.esc` en `util.js`, por qué nunca se mete texto ajeno directo en el HTML.
+- **Flujo en una dirección**: `datos.js`, la misma idea que usa React.
+- **Interfaz optimista**: `Muro.reaccionar`, pintar primero y confirmar después.
+- **Concurrencia**: `conTurno` en `Code.gs`, qué pasa si dos escriben a la vez.
+- **Un poco de astronomía**: `Sol` en `reloj.js`.
 
 ## La casa nueva (`casa/`)
 
@@ -62,19 +58,11 @@ también se puede editar desde la propia página.
 
 ## Puesta en marcha
 
-1. Editá `data/familiares.json` con los datos reales de tu familia (nombre,
-   avatar, bio, y una ubicación inicial — se va a ir actualizando sola
-   cuando cada uno haga su primer check-in).
-2. Seguí [`SETUP.md`](SETUP.md) para activar el muro familiar (Google
-   Sheet + Apps Script + Drive) — 10-15 minutos, sin necesidad de Google
-   Cloud Console.
-3. Activá GitHub Pages (también en `SETUP.md`, Paso 5).
+Los pasos (planilla, clave, script y GitHub Pages) están en [`SETUP.md`](SETUP.md).
 
-## Ideas para seguir aprendiendo / mejorar
+## Ideas para seguir
 
-- Agregar autenticación real (Google Sign-In) para que solo la familia
-  pueda publicar.
-- Notificaciones (ej. por email) cuando alguien sube algo nuevo.
-- Mostrar el clima actual de cada ciudad además de la hora.
-- Mover la lista de familiares también a la Sheet, para poder agregar
-  gente sin tocar código.
+- Avisos cuando alguien publica (email desde Apps Script es lo más fácil).
+- Varias fotos por publicación y álbumes por viaje.
+- Cumpleaños.
+- Una cuenta por persona en vez de una clave compartida.

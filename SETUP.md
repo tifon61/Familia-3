@@ -22,16 +22,27 @@ No hace falta crear credenciales OAuth ni tocar Google Cloud Console: Apps Scrip
 4. En la línea `const FOLDER_ID = "PON_AQUI_EL_ID_DE_TU_CARPETA_DE_DRIVE";` reemplazá el texto por el ID que copiaste en el Paso 1.
 5. Guardá el proyecto (ícono de disquete, o `Ctrl+S`).
 
-## Paso 3 — Publicar el script como aplicación web
+## Paso 3 — Elegir la clave y publicar el script
 
-1. En el editor de Apps Script, arriba a la derecha: **Implementar → Nueva implementación**.
-2. Tipo: **Aplicación web**.
-3. Configuración:
+1. En el editor de Apps Script: **Configuración del proyecto** (el engranaje) → **Propiedades de la secuencia de comandos** → **Agregar propiedad**.
+   - Propiedad: `CLAVE_FAMILIA`
+   - Valor: una frase larga que solo conozca la familia (ej. cuatro palabras al azar).
+
+   La clave no se escribe nunca en el código, porque el repositorio es público. Pasala por un chat privado.
+2. Arriba a la derecha: **Implementar → Nueva implementación**, tipo **Aplicación web**.
    - **Ejecutar como**: Yo (tu cuenta).
-   - **Quién tiene acceso**: Cualquier usuario.
-     (Esto es lo que permite que la app lea/escriba sin que cada familiar tenga que iniciar sesión en Google. Como el link no se publica en ningún buscador, en la práctica solo lo va a usar tu familia.)
-4. Hacé clic en **Implementar**. Google te va a pedir autorizar el script la primera vez (es tu propio script, es seguro aceptarlo).
-5. Copiá la **URL de la aplicación web** que te muestra al final (termina en `/exec`).
+   - **Quién tiene acceso**: Cualquier usuario. (La clave la revisa el script.)
+3. Tocá **Implementar** y autorizá el script la primera vez.
+4. Copiá la **URL de la aplicación web** (termina en `/exec`).
+
+### Si ya tenías la versión anterior funcionando
+
+No se pierde nada: la planilla y las fotos siguen sirviendo. En este orden:
+
+1. Publicá primero el sitio nuevo. Mientras el script sea el viejo, el sitio funciona y muestra un aviso.
+2. Reemplazá todo `Code.gs` por el de este repositorio y guardá.
+3. Creá la propiedad `CLAVE_FAMILIA` (punto 1 de arriba).
+4. **Implementar → Administrar implementaciones → lápiz → Versión: Nueva versión → Implementar**. Así la URL sigue siendo la misma.
 
 ## Paso 4 — Conectar el sitio con el script
 
@@ -54,7 +65,9 @@ No hace falta crear credenciales OAuth ni tocar Google Cloud Console: Apps Scrip
 
 ## Notas y límites a tener en cuenta
 
-- **Tamaño de archivos**: Apps Script acepta hasta ~50 MB por request. Para videos largos, mejor subilos directo a la carpeta de Drive desde la app de Drive y, si querés que aparezcan en el histórico, agregá una fila manual en la hoja "Publicaciones" con el `driveUrl` correspondiente.
-- **Seguridad**: cualquiera que tenga el link de tu sitio puede subir contenido (no hay login). Para una app familiar privada suele ser aceptable, pero si querés más control, la opción "Quién tiene acceso" del Paso 3 se puede cambiar a "Cualquier usuario de Google" — en ese caso cada familiar necesita iniciar sesión con Google para publicar.
+- **Tamaño de archivos**: las fotos se achican solas a 1600 px antes de subir. Los videos pueden pesar hasta 35 MB.
+- **Seguridad**: sin la clave no se puede leer ni escribir. La clave es la misma para todos, así que entre ustedes alguien podría elegir el nombre de otro. Para cambiarla, editá la propiedad `CLAVE_FAMILIA`: a todos se les va a pedir de nuevo.
+- **Fotos**: en Drive quedan como "cualquiera con el enlace". El enlace es imposible de adivinar, pero quien lo reciba puede ver esa foto sin la clave.
+- **Este repositorio es público**: `data/familiares.json` muestra nombres y ciudad inicial. Si preferís que no se vean, poné ciudades vacías ahí y que cada uno comparta la suya desde la app.
 - **Editar quién sale en el mapa**: la lista de personas (nombre, avatar, bio) se edita en [`data/familiares.json`](data/familiares.json). La ubicación *actual* de cada uno, en cambio, no se edita ahí: se actualiza sola cuando esa persona hace "check-in" desde el formulario de la home (queda guardada en la hoja "Ubicaciones" de tu Google Sheet).
 - **Troubleshooting "ID de archivo o carpeta no válido"**: pasa cuando `FOLDER_ID` en `Code.gs` no apunta a una carpeta real que tu cuenta (la que ejecuta el script) pueda ver. Revisá que copiaste solo el ID (sin `?usp=drive_link` ni el resto de la URL), que la carpeta pertenece a la misma cuenta de Google del script, y que volviste a implementar como "Nueva versión" después de cambiarlo.
