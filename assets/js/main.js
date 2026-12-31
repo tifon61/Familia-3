@@ -7,7 +7,7 @@ const ESTADOS = [
 const clima = {}; // por "lat,lon"
 
 function dibujar() {
-  document.body.classList.toggle("backend-viejo", Api.backendViejo);
+  Marco.dibujar();
   dibujarCielos();
   dibujarYo();
   Mapa.dibujarPersonas(Datos.familiares);
@@ -49,8 +49,6 @@ async function buscarClima() {
 
 function dibujarYo() {
   const yo = Datos.yo();
-  $("#mi-perfil").innerHTML = `${Util.avatar(yo)}<span>${Util.esc(yo.nombre)}</span>`;
-  $("#mi-perfil").href = `perfil.html?id=${encodeURIComponent(yo.id)}`;
   $("#btn-estado").textContent = yo.estado ? `${yo.estado.emoji} ${yo.estado.texto}` : "¿Qué andás haciendo?";
   $("#btn-ubicacion").textContent = yo.comparte ? `📍 ${Util.lugar(yo)}` : "📍 Ubicación sin compartir";
   $("#con-lugar").hidden = !yo.comparte || !yo.ciudad;
@@ -385,23 +383,27 @@ function dibujarHoras() {
 
 // ---------- Arranque ----------
 
-function configurarPestanas() {
-  // En el celular se ve una sección por vez; en pantallas grandes, todas.
-  $("#pestanas").onclick = (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    document.body.dataset.vista = b.dataset.vista;
-    $("#pestanas").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-    scrollTo(0, 0);
-  };
+// En el celular se ve una sección por vez; en pantallas grandes, todas. La
+// sección va en la dirección (#ver-mapa), así funciona el botón "atrás".
+function mostrarVista() {
+  const vista = { "#ver-mapa": "mapa", "#ver-horas": "horas" }[location.hash] || "muro";
+  document.body.dataset.vista = vista;
+  $("#pestanas").querySelectorAll("a").forEach((a) => {
+    if (a.dataset.vista === vista) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  scrollTo(0, 0);
 }
 
-document.querySelectorAll("dialog").forEach((d) => {
-  d.addEventListener("click", (e) => {
-    if (e.target === d || e.target.closest("[data-cerrar]")) d.close();
-  });
-});
-$("#btn-salir").onclick = () => confirm("¿Salir en este aparato?") && Sesion.salir();
+function configurarPestanas() {
+  // Dentro de la home alcanza con cambiar el final de la dirección, sin recargar.
+  $("#pestanas [data-vista=muro]").href = "#ver-muro";
+  $("#pestanas [data-vista=mapa]").href = "#ver-mapa";
+  $("#pestanas [data-vista=horas]").href = "#ver-horas";
+  addEventListener("hashchange", mostrarVista);
+  mostrarVista();
+}
+
 $("#control-hora").oninput = dibujarHoras;
 $("#btn-mejor").onclick = () => {
   $("#control-hora").value = mejorPaso();

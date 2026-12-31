@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- El "?v=4" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
+       algo en assets/css o assets/js, subir el número en index.html y perfil.html. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#16305c">
+  <title>Viajes · Familia Sedienta</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/img/icono-192.png?v=4">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=4">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/css/styles.css?v=4">
+</head>
+<body class="sin-sesion" data-pagina="viajes">
+  <div id="app" class="media-ancha">
+    <div id="quienes" class="chips" role="group" aria-label="De quién"></div>
+    <div class="titulo-pagina">
+      <div>
+        <h1 id="titulo">Bitácora</h1>
+        <p id="resumen"></p>
+      </div>
+      <button id="btn-viaje" class="principal" hidden>Agregar un viaje</button>
+    </div>
+    <div id="mapa-ruta" class="mapa-pagina" hidden></div>
+    <ol id="paradas"></ol>
+  </div>
+
+  <dialog id="dialogo-viaje" aria-labelledby="t-viaje">
+    <form>
+      <h2 id="t-viaje">Un viaje que ya hiciste</h2>
+      <div class="dos">
+        <label>Ciudad <input name="ciudad" maxlength="80" required autocomplete="off"></label>
+        <label>País <input name="pais" maxlength="80" autocomplete="off"></label>
+        <label>Llegada <input type="date" name="desde" required></label>
+        <label>Vuelta (opcional) <input type="date" name="hasta"></label>
+      </div>
+      <label>¿Cómo estuvo? (opcional) <textarea name="nota" rows="3" maxlength="1000"></textarea></label>
+      <div class="acciones">
+        <button type="button" class="enlace" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/config.js?v=4"></script>
+  <script src="assets/vendor/leaflet/leaflet.js"></script>
+  <script src="assets/vendor/luxon.min.js"></script>
+  <script src="assets/js/util.js?v=4"></script>
+  <script src="assets/js/marco.js?v=4"></script>
+  <script src="assets/js/reloj.js?v=4"></script>
+  <script src="assets/js/api.js?v=4"></script>
+  <script src="assets/js/sesion.js?v=4"></script>
+  <script src="assets/js/datos.js?v=4"></script>
+  <script src="assets/js/mapa.js?v=4"></script>
+  <script src="assets/js/bitacora.js?v=4"></script>
+  <script src="assets/js/viajes.js?v=4"></script>
+</body>
+</html>

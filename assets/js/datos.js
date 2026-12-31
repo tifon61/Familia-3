@@ -8,6 +8,9 @@ const Datos = {
   posts: [],
   reacciones: [],
   comentarios: [],
+  resenas: [],
+  estadias: [],
+  conResenas: false, // false si el script de Google es anterior a las reseñas
   alCambiar() {},
 
   async iniciar(alCambiar) {
@@ -64,6 +67,7 @@ const Datos = {
         ...f,
         ...(conLugar ? { ciudad: u.ciudad, pais: u.pais, lat: u.lat, lon: u.lon } : {}),
         zonaHoraria: (u && u.zonaHoraria) || f.zonaHoraria,
+        ubicadoEn: u && u.ciudad ? u.actualizadoEn : "",
         comparte: !(u && u.compartir === "no"),
         nombre: p.nombre || f.nombre,
         avatar: p.avatar || f.avatar,
@@ -74,6 +78,9 @@ const Datos = {
     Datos.posts = [...(r.posts || [])].sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
     Datos.reacciones = r.reacciones || [];
     Datos.comentarios = r.comentarios || [];
+    Datos.resenas = r.resenas || [];
+    Datos.estadias = r.estadias || [];
+    Datos.conResenas = Boolean(r.resenas);
     if (r.posts) {
       try { localStorage.setItem(Datos.CACHE, JSON.stringify(r)); } catch { /* sin lugar: no importa */ }
     }

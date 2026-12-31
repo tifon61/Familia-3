@@ -2,7 +2,9 @@
 
 Una red social para una familia repartida por el mundo: qué hora es
 donde está cada uno, qué anda haciendo, dónde está (si quiere compartirlo) y
-un muro con fotos, videos, reacciones y comentarios.
+un muro con fotos, videos, reacciones y comentarios, reseñas con puntaje
+(lugares, películas, series, libros y comidas) y una bitácora de viajes de cada
+uno que se arma sola.
 
 ## Probarla en tu computadora
 
@@ -37,7 +39,9 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 | `assets/js/muro.js` | Publicaciones, reacciones y comentarios |
 | `assets/js/reloj.js` | Zonas horarias y posición del Sol |
 | `assets/js/mapa.js` | Mapa con la sombra de la noche |
-| `assets/js/main.js`, `perfil.js` | Lo propio de cada página |
+| `assets/js/marco.js` | Lo que se repite en todas las páginas: entrada, menú, visor de fotos |
+| `assets/js/bitacora.js` | Arma los viajes de cada uno a partir de lo que ya hizo en la app |
+| `assets/js/main.js`, `perfil.js`, `resenas.js`, `viajes.js` | Lo propio de cada página |
 | `pruebas/` | Un Google de mentira para correr el backend real en tu compu |
 
 ### Ideas para aprender leyendo el código

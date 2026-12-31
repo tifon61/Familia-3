@@ -5,7 +5,7 @@ const form = document.getElementById("form-perfil");
 const btnEditar = document.getElementById("btn-editar");
 
 function dibujar() {
-  document.body.classList.toggle("backend-viejo", Api.backendViejo);
+  Marco.dibujar();
   if (!Datos.semilla.some((f) => f.id === idFamiliar)) {
     cabecera.innerHTML = "<p>No encontramos ese perfil.</p>";
     return;
@@ -24,6 +24,9 @@ function dibujar() {
       ${f.bio ? `<p>${Util.esc(f.bio)}</p>` : ""}
     </div>`;
   dibujarHora();
+  const viajes = document.getElementById("ver-bitacora");
+  viajes.hidden = false;
+  viajes.href = `viajes.html?id=${encodeURIComponent(idFamiliar)}`;
   btnEditar.hidden = idFamiliar !== Sesion.actual.familiarId;
   Muro.dibujar(document.getElementById("historico"), Datos.posts.filter((p) => p.familiarId === idFamiliar),
     `${f.nombre} todavía no publicó nada.`);
@@ -62,7 +65,6 @@ form.onsubmit = async (e) => {
   }
 };
 
-document.getElementById("visor").onclick = (e) => e.currentTarget.close();
 Muro.escuchar(document.getElementById("historico"));
 Datos.iniciar(dibujar);
 setInterval(dibujarHora, 5000);
