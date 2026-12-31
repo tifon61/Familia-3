@@ -44,6 +44,7 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 | `assets/js/avisos.js`, `sw.js` | La campanita, y los avisos con la app cerrada |
 | `assets/js/collage.js` | En el celular, el collage con lo del día |
 | `assets/js/camara.js` | Sacar una foto, con la cámara del celular o la webcam |
+| `assets/js/pegatinas.js` | Stickers, GIF e imágenes en los comentarios |
 | `assets/js/musica.js` | Buscar, elegir y escuchar canciones (fragmentos de Apple Music) |
 | `assets/js/fondo.js` | El collage de fondo con las últimas fotos |
 | `assets/js/bitacora.js` | Arma los viajes de cada uno a partir de lo que ya hizo en la app |

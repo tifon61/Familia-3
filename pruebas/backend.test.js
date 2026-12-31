@@ -283,3 +283,28 @@ test("aviso de publicaciones nuevas: solo a quien lo pidió, una vez y nunca al 
   b.pedir("publicar", { familiarId: "paola", descripcion: "y" });
   assert.deepEqual(avisados(), ["karen"]);
 });
+
+test("comentar con sticker, GIF o una imagen ya usada", () => {
+  const b = crearBackend();
+  const { id: postId } = b.pedir("publicar", { familiarId: "karen", descripcion: "x" }).posts[0];
+  const comentar = (datos) => b.pedir("comentar", { familiarId: "mauri", postId, ...datos });
+  const ultimo = (r) => r.comentarios.at(-1);
+  assert.deepEqual(JSON.parse(ultimo(comentar({ sticker: "2764_fe0f" })).imagen), { sticker: "2764_fe0f" });
+  assert.equal(ultimo(comentar({ texto: "solo texto" })).imagen, "");
+  const GIF = { ...FOTO, mimeType: "image/gif" };
+  const uno = ultimo(comentar({ ...GIF, texto: "mirá" }));
+  assert.deepEqual([uno.texto, JSON.parse(uno.imagen).original], ["mirá", true]);
+  assert.equal(b.pedir("traerImagen", { familiarId: "karen", comentarioId: uno.id }).imagen, "data:image/gif;base64,aG9sYQ==");
+  const dos = ultimo(comentar({ reusar: uno.id }));
+  assert.equal(dos.imagen, uno.imagen);
+  for (const mal of [{ sticker: "../x" }, { sticker: '"><b>' }, { reusar: "nada" }, { ...FOTO, mimeType: "image/svg+xml" }, { ...FOTO, mimeType: "video/mp4" }]) {
+    assert.equal(comentar(mal).ok, false);
+  }
+  assert.equal(b.pedir("traerImagen", { familiarId: "karen", comentarioId: "nada" }).ok, false);
+  // El archivo se tira recién cuando no lo usa ningún comentario.
+  const quedan = () => Object.keys(b.archivos).length;
+  b.pedir("borrarComentario", { familiarId: "mauri", comentarioId: uno.id });
+  assert.equal(quedan(), 1);
+  b.pedir("borrarPublicacion", { familiarId: "karen", postId });
+  assert.equal(quedan(), 0);
+});

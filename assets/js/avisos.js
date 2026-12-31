@@ -186,6 +186,7 @@ const Avisos = {
   async olvidar() {
     await Avisos.desactivar();
     await caches.delete("familia-avisos");
+    await caches.delete("familia-imagenes");
   }
 };
 
