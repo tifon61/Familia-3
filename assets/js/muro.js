@@ -25,7 +25,9 @@ const Muro = {
           const despues = nuevo.querySelector(".comentar input");
           const conFoco = antes && document.activeElement === antes;
           if (antes && despues) despues.value = antes.value;
+          const corrido = el.querySelector(".tira")?.scrollLeft;
           el.replaceWith(nuevo);
+          if (corrido) nuevo.querySelector(".tira").scrollTo({ left: corrido, behavior: "instant" });
           if (conFoco) despues.focus();
         }
         el = nuevo;
@@ -90,9 +92,15 @@ const Muro = {
     if (p.tipo === "video" && p.fileId) {
       return `<iframe class="media" title="Video de ${Util.esc(autor.nombre)}" loading="lazy" src="https://drive.google.com/file/d/${encodeURIComponent(p.fileId)}/preview" allowfullscreen></iframe>`;
     }
-    if (!p.driveUrl) return "";
-    const src = Util.url(p.driveUrl);
-    return `<button class="media" data-accion="ampliar" aria-label="Ampliar la foto"><img src="${src}" alt="Foto de ${Util.esc(autor.nombre)}" loading="lazy"></button>`;
+    const fotos = Util.fotos(p);
+    const una = (u, i) => `<button class="media" data-accion="ampliar" aria-label="Ampliar la foto${fotos.length > 1 ? ` ${i + 1} de ${fotos.length}` : ""}"><img src="${Util.url(u)}" alt="Foto de ${Util.esc(autor.nombre)}" loading="lazy"></button>`;
+    if (fotos.length < 2) return fotos.map(una).join("");
+    // Se desliza con el dedo; en la computadora, con las flechas.
+    return `<div class="carrusel">
+      <div class="tira" data-fotos>${fotos.map(una).join("")}</div>
+      <button class="flecha" data-pasar="-1" aria-label="Foto anterior" hidden>‹</button>
+      <button class="flecha" data-pasar="1" aria-label="Foto siguiente">›</button>
+      <span class="cuenta" aria-hidden="true">1/${fotos.length}</span></div>`;
   },
 
   // El matasellos: desde dónde y a qué hora LOCAL se publicó.
@@ -134,7 +142,24 @@ const Muro = {
   // Un solo "escuchador" en el contenedor atiende los clics de todas las
   // publicaciones, incluso las que aparezcan después (delegación de eventos).
   escuchar(cont) {
+    // "scroll" no sube por la página como los clics: por eso el "true".
+    cont.addEventListener("scroll", (e) => {
+      if (!e.target.classList?.contains("tira")) return;
+      const tira = e.target;
+      const total = tira.children.length;
+      const n = Math.round(tira.scrollLeft / tira.clientWidth);
+      tira.parentElement.querySelector(".cuenta").textContent = `${n + 1}/${total}`;
+      tira.parentElement.querySelector("[data-pasar='-1']").hidden = n === 0;
+      tira.parentElement.querySelector("[data-pasar='1']").hidden = n === total - 1;
+    }, true);
+
     cont.addEventListener("click", async (e) => {
+      const flecha = e.target.closest("[data-pasar]");
+      if (flecha) {
+        const tira = flecha.parentElement.querySelector(".tira");
+        tira.scrollBy({ left: flecha.dataset.pasar * tira.clientWidth, behavior: "smooth" });
+        return;
+      }
       const boton = e.target.closest("[data-accion]");
       if (!boton) return;
       const postId = boton.closest(".postal").dataset.id;

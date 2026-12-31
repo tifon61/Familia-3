@@ -49,11 +49,13 @@ const Marco = {
 
     document.body.insertAdjacentHTML("beforeend", `
       <nav id="pestanas" aria-label="Secciones">${Marco.SECCIONES.map(enlace).join("")}</nav>
-      <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt=""><button data-cerrar>Cerrar</button></dialog>
+      <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt="">
+        <div><button data-paso="-1">Anterior</button><button data-cerrar>Cerrar</button><button data-paso="1">Siguiente</button></div></dialog>
       <dialog id="dialogo-avisos" aria-labelledby="t-avisos">
         <h2 id="t-avisos">Novedades</h2>
         <ul id="lista-avisos"></ul>
         <p class="nota" id="nota-permiso" hidden></p>
+        <label id="con-todo"><input type="checkbox"> Avisarme también cuando alguien publica</label>
         <div class="acciones"><button id="btn-permiso" hidden></button><button class="enlace" data-cerrar>Cerrar</button></div>
       </dialog>
       <div id="avisos" role="status" popover="manual"></div>`);
@@ -73,12 +75,40 @@ const Marco = {
 
     // Cualquier foto con data-accion="ampliar", esté en la página que esté.
     document.addEventListener("click", (e) => {
-      const img = e.target.closest("[data-accion=ampliar]")?.querySelector("img");
-      if (!img) return;
-      const grande = document.querySelector("#visor img");
-      grande.src = img.src.replace(/sz=w\d+/, "sz=w2000");
-      grande.alt = img.alt;
+      const boton = e.target.closest("[data-accion=ampliar]");
+      if (!boton?.querySelector("img")) return;
+      const grupo = boton.closest("[data-fotos]");
+      Marco.fotos = grupo ? [...grupo.querySelectorAll("img")] : [boton.querySelector("img")];
+      Marco.verFoto(Marco.fotos.indexOf(boton.querySelector("img")));
       document.getElementById("visor").showModal();
+    });
+    const visor = document.getElementById("visor");
+    visor.addEventListener("click", (e) => {
+      const paso = e.target.closest("[data-paso]");
+      if (paso) Marco.verFoto(Marco.foto + +paso.dataset.paso);
+    });
+    visor.addEventListener("keydown", (e) => {
+      const paso = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (paso) Marco.verFoto(Marco.foto + paso);
+    });
+    let desde = null;
+    visor.addEventListener("touchstart", (e) => { desde = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    visor.addEventListener("touchend", (e) => {
+      const corrido = desde === null ? 0 : e.changedTouches[0].clientX - desde;
+      if (Math.abs(corrido) > 50) Marco.verFoto(Marco.foto + (corrido < 0 ? 1 : -1));
+    });
+  },
+
+  // Muestra una de las fotos del grupo en el visor.
+  verFoto(n) {
+    if (!Marco.fotos[n]) return;
+    Marco.foto = n;
+    const grande = document.querySelector("#visor img");
+    grande.src = Marco.fotos[n].src.replace(/sz=w\d+/, "sz=w2000");
+    grande.alt = Marco.fotos[n].alt;
+    document.querySelectorAll("#visor [data-paso]").forEach((b) => {
+      b.hidden = Marco.fotos.length < 2;
+      b.disabled = !Marco.fotos[n + +b.dataset.paso];
     });
   },
 
@@ -89,6 +119,7 @@ const Marco = {
     document.body.classList.toggle("sin-resenas", !Datos.conResenas);
     document.body.classList.toggle("sin-etiquetas", !Datos.clavePush);
     document.body.classList.toggle("sin-musica", !Datos.conMusica);
+    document.body.classList.toggle("sin-varias", !Datos.conVariasFotos);
     const perfil = document.getElementById("mi-perfil");
     perfil.innerHTML = `${Util.avatar(yo)}<span>${Util.esc(yo.nombre)}</span>`;
     perfil.href = `perfil.html?id=${encodeURIComponent(yo.id)}`;

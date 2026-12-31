@@ -73,7 +73,6 @@ Los pasos (planilla, script y GitHub Pages) están en [`SETUP.md`](SETUP.md).
 
 ## Ideas para seguir
 
-- Avisar también cuando alguien publica algo nuevo.
-- Varias fotos por publicación y álbumes por viaje.
+- Álbumes por viaje.
 - Cumpleaños.
 - Una cuenta por persona.

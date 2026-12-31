@@ -256,24 +256,46 @@ const Viaje = {
 function configurarPublicar() {
   const form = $("#form-publicar");
   const vista = $("#vista-previa");
-  let archivo = null; // venga de la cámara o de los archivos, se trata igual
-  const limpiarArchivo = () => {
-    archivo = null;
-    form.archivo.value = "";
-    vista.querySelectorAll("img, video").forEach((m) => { URL.revokeObjectURL(m.src); m.remove(); });
-    vista.hidden = true;
+  const MAXIMO = 10;
+  let archivos = []; // vengan de la cámara o de los archivos, se tratan igual
+
+  const dibujarArchivos = () => {
+    vista.querySelectorAll("img, video").forEach((m) => URL.revokeObjectURL(m.src));
+    vista.replaceChildren(...archivos.map((archivo, i) => {
+      const media = document.createElement(archivo.type.startsWith("video/") ? "video" : "img");
+      media.src = URL.createObjectURL(archivo);
+      if (media.tagName === "VIDEO") media.controls = true;
+      else media.alt = `Foto elegida ${i + 1}`;
+      const quitar = document.createElement("button");
+      quitar.type = "button";
+      quitar.textContent = "×";
+      quitar.setAttribute("aria-label", `Quitar ${media.tagName === "VIDEO" ? "el video" : `la foto ${i + 1}`}`);
+      quitar.onclick = () => {
+        archivos.splice(i, 1);
+        dibujarArchivos();
+      };
+      const caja = document.createElement("div");
+      caja.append(media, quitar);
+      return caja;
+    }));
+    vista.hidden = !archivos.length;
   };
 
-  const elegir = (nuevo) => {
-    if (!nuevo) return;
-    limpiarArchivo();
-    archivo = nuevo;
-    const media = document.createElement(archivo.type.startsWith("video/") ? "video" : "img");
-    media.src = URL.createObjectURL(archivo);
-    if (media.tagName === "VIDEO") media.controls = true;
-    else media.alt = "Foto elegida";
-    vista.prepend(media);
-    vista.hidden = false;
+  // Las fotos se van sumando; un video va solo.
+  const elegir = (...nuevos) => {
+    const esVideo = (a) => a.type.startsWith("video/");
+    const video = nuevos.find(esVideo);
+    if (video) {
+      if (nuevos.length > 1 || archivos.length) Util.avisar("Un video va solo en la publicación, sin fotos.");
+      archivos = [video];
+    } else if (nuevos.length) {
+      archivos = Datos.conVariasFotos ? [...archivos.filter((a) => !esVideo(a)), ...nuevos] : [nuevos[0]];
+      if (archivos.length > MAXIMO) {
+        archivos.length = MAXIMO;
+        Util.avisar(`Entran hasta ${MAXIMO} fotos por publicación. Quedaron las primeras.`, true);
+      }
+    }
+    dibujarArchivos();
   };
   let cancion = null;
   const ponerCancion = (nueva) => {
@@ -291,26 +313,34 @@ function configurarPublicar() {
   };
   $("#con-quien").onchange = contarEtiquetados;
 
-  form.archivo.onchange = () => elegir(form.archivo.files[0]);
-  $("#btn-quitar").onclick = limpiarArchivo;
+  form.archivo.onchange = () => {
+    elegir(...form.archivo.files);
+    form.archivo.value = ""; // para poder elegir la misma otra vez
+  };
   $("#btn-camara").onclick = () => Camara.sacar(elegir);
 
   form.onsubmit = async (e) => {
     e.preventDefault();
     const descripcion = form.descripcion.value.trim();
-    if (!descripcion && !archivo && !cancion) return Util.avisar("Escribí algo, o elegí una foto o una canción.", true);
+    if (!descripcion && !archivos.length && !cancion) return Util.avisar("Escribí algo, o elegí una foto o una canción.", true);
 
-    const ok = await Util.conEspera(form.querySelector("[type=submit]"), archivo ? "Subiendo..." : "Publicando...", async () => {
+    const elegidos = [...archivos];
+    const subiendo = !elegidos.length ? "Publicando..." : elegidos.length > 1 ? `Subiendo ${elegidos.length} fotos...` : "Subiendo...";
+    const ok = await Util.conEspera(form.querySelector("[type=submit]"), subiendo, async () => {
       const yo = Datos.yo();
       const datos = { descripcion, con: etiquetados().join(",") };
       if (cancion) datos.cancion = cancion;
       if (form.conLugar.checked && !$("#con-lugar").hidden) {
         datos.ubicacion = { ciudad: yo.ciudad, pais: yo.pais, lat: yo.lat, lon: yo.lon, zonaHoraria: yo.zonaHoraria };
       }
-      if (archivo) {
-        const listo = await Api.prepararArchivo(archivo);
-        Object.assign(datos, { fileBase64: listo.base64, fileName: listo.nombre, mimeType: listo.tipo });
+      // De a una: achicar diez fotos juntas puede dejar sin memoria a un celular.
+      const listos = [];
+      for (const archivo of elegidos) {
+        const l = await Api.prepararArchivo(archivo);
+        listos.push({ fileBase64: l.base64, fileName: l.nombre, mimeType: l.tipo });
       }
+      Object.assign(datos, listos[0]);
+      if (listos.length > 1) datos.masFotos = listos.slice(1);
       return Datos.enviar("publicar", datos);
     });
     if (!ok) return;
@@ -319,7 +349,8 @@ function configurarPublicar() {
     contarEtiquetados();
     ponerCancion(null);
     $("#con-quien").open = false;
-    limpiarArchivo();
+    archivos = [];
+    dibujarArchivos();
     Util.avisar("Publicado.");
   };
 }

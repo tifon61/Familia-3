@@ -30,7 +30,8 @@ const HOJAS = {
     "ciudad", "pais", "driveUrl", "fileId", "fecha", "zonaHoraria",
     "recorte", // ya no se usa, pero la columna puede existir: no reutilizar
     "con",     // con quiénes se publicó: "karen,paola"
-    "cancion"  // JSON: { nombre, artista, tapa, audio, link }
+    "cancion", // JSON: { nombre, artista, tapa, audio, link }
+    "fotos"    // JSON: de la segunda foto en adelante, [{ driveUrl, fileId }]
   ],
   Ubicaciones: [
     "familiarId", "ciudad", "pais", "lat", "lon", "zonaHoraria", "actualizadoEn", "compartir"
@@ -45,11 +46,13 @@ const HOJAS = {
   ],
   // origen: "auto" (cambió su ubicación) o "manual" (la cargó en la bitácora).
   Estadias: ["id", "familiarId", "ciudad", "pais", "lat", "lon", "desde", "hasta", "nota", "origen"],
-  Suscripciones: ["endpoint", "familiarId", "fecha"]
+  // todo: "si" para enterarse también de cada publicación nueva.
+  Suscripciones: ["endpoint", "familiarId", "fecha", "todo"]
 };
 
 const TIPOS_RESENA = ["lugar", "pelicula", "serie", "libro", "comida"];
 const SITIO = "https://tifon61.github.io/Familia-3/";
+const MAXIMO_FOTOS = 10;
 const EMOJIS_REACCION = ["❤️", "😂", "😮", "👏", "🥹"];
 
 // Qué función atiende cada acción. "leer" no hace nada: la respuesta de
@@ -119,6 +122,7 @@ function leerTodo() {
       return p;
     }),
     clavePush: clavePublicaPush(),
+    variasFotos: true,
     musica: true, // le avisa al sitio que este script ya guarda canciones
     // Quien dejó de compartir solo expone su zona horaria (para el reloj).
     ubicaciones: obtenerFilas("Ubicaciones").map(function (u) {
@@ -150,11 +154,19 @@ function accionPublicar(b) {
   const cancion = validarCancion(b.cancion);
   if (!texto && !b.fileBase64 && !cancion) throw new Error("La publicación está vacía");
 
+  const extras = Array.isArray(b.masFotos) ? b.masFotos : [];
+  if (extras.length >= MAXIMO_FOTOS) throw new Error("Entran hasta " + MAXIMO_FOTOS + " fotos por publicación");
+  const soloFotos = [b].concat(extras).every(function (f) { return /^image\//.test(f.mimeType || ""); });
+  if (extras.length && !soloFotos) throw new Error("Varias fotos, o un video solo");
+
   let subida = { driveUrl: "", fileId: "" };
+  let otras = [];
   let tipo = "nota";
   if (b.fileBase64) {
     // Subir el archivo tarda: se hace antes de pedir el turno (conTurno).
-    subida = subirArchivo(b.fileBase64, b.fileName, b.mimeType);
+    const subidas = subirVarios([b].concat(extras));
+    subida = subidas[0];
+    otras = subidas.slice(1);
     tipo = b.mimeType.indexOf("video/") === 0 ? "video" : "foto";
   }
 
@@ -174,10 +186,11 @@ function accionPublicar(b) {
       fecha: new Date().toISOString(),
       zonaHoraria: recortar(u.zonaHoraria, 60),
       con: con.join(","),
-      cancion: cancion
+      cancion: cancion,
+      fotos: otras.length ? JSON.stringify(otras) : ""
     });
   });
-  avisarA(con);
+  avisarA(con, b.familiarId, true);
 }
 
 // Solo direcciones de Apple: lo que se guarda acá lo abren todos los demás.
@@ -230,7 +243,10 @@ function accionBorrarPublicacion(b) {
     borrarFilas("Reacciones", function (f) { return f.postId === b.postId; });
     borrarFilas("Comentarios", function (f) { return f.postId === b.postId; });
     // Va a la papelera de Drive: durante 30 días se puede recuperar.
-    if (post.fileId) DriveApp.getFileById(post.fileId).setTrashed(true);
+    const otras = post.fotos ? JSON.parse(post.fotos) : [];
+    [post].concat(otras).forEach(function (f) {
+      if (f.fileId) DriveApp.getFileById(f.fileId).setTrashed(true);
+    });
   });
 }
 
@@ -511,7 +527,7 @@ function accionSuscribir(b) {
   conTurno(function () {
     // Un aparato avisa a una sola persona: la última que entró.
     borrarFilas("Suscripciones", function (f) { return f.endpoint === b.endpoint; });
-    agregarFila("Suscripciones", { endpoint: b.endpoint, familiarId: b.familiarId, fecha: new Date().toISOString() });
+    agregarFila("Suscripciones", { endpoint: b.endpoint, familiarId: b.familiarId, fecha: new Date().toISOString(), todo: b.todo === "si" ? "si" : "no" });
   });
 }
 
@@ -521,11 +537,13 @@ function accionDesuscribir(b) {
   });
 }
 
-// Si un aviso falla no se cancela nada: el comentario ya quedó guardado.
-function avisarA(personas, menos) {
+// Avisa a esas personas y, si es una publicación nueva, a quien pidió enterarse
+// de todas. Si un aviso falla no se cancela nada: lo que se hizo ya quedó guardado.
+function avisarA(personas, menos, esNueva) {
   try {
     const destinos = obtenerFilas("Suscripciones").filter(function (s) {
-      return s.familiarId !== menos && personas.indexOf(s.familiarId) !== -1 && SERVICIOS_PUSH.test(s.endpoint);
+      const leInteresa = personas.indexOf(s.familiarId) !== -1 || (esNueva && s.todo === "si");
+      return leInteresa && s.familiarId !== menos && SERVICIOS_PUSH.test(s.endpoint);
     });
     if (!destinos.length) return;
     const firmas = {};
@@ -682,6 +700,18 @@ const Curva = {
 };
 
 // ---------- Drive ----------
+
+// Si una falla se tiran las que ya subieron: no quedan fotos sueltas en Drive.
+function subirVarios(archivos) {
+  const subidas = [];
+  try {
+    archivos.forEach(function (a) { subidas.push(subirArchivo(a.fileBase64, a.fileName, a.mimeType)); });
+  } catch (err) {
+    subidas.forEach(function (s) { DriveApp.getFileById(s.fileId).setTrashed(true); });
+    throw err;
+  }
+  return subidas;
+}
 
 function subirArchivo(fileBase64, fileName, mimeType) {
   if (!/^(image|video)\//.test(mimeType || "")) throw new Error("Solo se pueden subir fotos o videos");

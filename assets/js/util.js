@@ -38,6 +38,14 @@ const Util = {
     }</span>`;
   },
 
+  // Todas las fotos de una publicación, en orden.
+  fotos(p) {
+    if (!p.driveUrl) return [];
+    let otras = [];
+    try { otras = p.fotos ? JSON.parse(p.fotos) : []; } catch { /* con la primera alcanza */ }
+    return [p.driveUrl, ...otras.map((f) => f.driveUrl)].filter((u) => Util.url(u));
+  },
+
   lugar(x) {
     return [x.ciudad, x.pais].filter(Boolean).join(", ");
   },
