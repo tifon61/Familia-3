@@ -146,7 +146,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 #pestanas { display: none; }
 
 /* ---------- Cielos ---------- */
-#cielos { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; }
+#cielos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .cielo {
   display: flex; flex-direction: column;
   min-width: 0; padding: 12px; border-radius: var(--radio);

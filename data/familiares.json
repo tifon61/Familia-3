@@ -75,5 +75,16 @@
     "zonaHoraria": "Europe/Paris",
     "avatar": "https://api.dicebear.com/7.x/thumbs/svg?seed=yann",
     "bio": ""
+  },
+  {
+    "id": "brody",
+    "nombre": "Brody",
+    "ciudad": "Gold Coast",
+    "pais": "Australia",
+    "lat": -28.0167,
+    "lon": 153.4,
+    "zonaHoraria": "Australia/Brisbane",
+    "avatar": "https://api.dicebear.com/7.x/thumbs/svg?seed=brody",
+    "bio": ""
   }
 ]
