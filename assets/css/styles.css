@@ -69,7 +69,7 @@ input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; }
 .error-form { color: var(--rojo); font-weight: 600; }
 .error-form:empty { display: none; }
 .aviso { background: #fff4d6; border: 1px solid #e4c878; border-radius: var(--radio); padding: 10px 14px; }
-#aviso-viejo { display: none; }
+#aviso-viejo { display: none; margin-bottom: 16px; }
 :is(.backend-viejo, .sin-resenas) #aviso-viejo { display: block; }
 .backend-viejo #btn-estado { display: none; }
 
@@ -128,7 +128,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 #pestanas { display: none; }
 
 /* ---------- Cielos ---------- */
-#cielos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+#cielos { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; }
 .cielo {
   display: flex; flex-direction: column;
   min-width: 0; padding: 12px; border-radius: var(--radio);
@@ -138,8 +138,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 .cielo.crepusculo { background: linear-gradient(#8d9fd6, #f6bd92); color: var(--tinta); }
 .cielo.noche { background: linear-gradient(#0d1836, #2a3f74); color: #fff; }
 .cielo .quien-es { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
-.cielo .hora { font: 800 2rem/1.2 var(--titulos); font-variant-numeric: tabular-nums; margin-top: 6px; }
-.cielo .hora small { font: 600 .85rem "Figtree", sans-serif; }
+.cielo .hora { font: 800 1.75rem/1.2 var(--titulos); font-variant-numeric: tabular-nums; margin-top: 6px; }
+.cielo .hora small { font: 600 .75rem "Figtree", sans-serif; }
 .cielo .estado { font-weight: 600; margin-top: 6px; overflow-wrap: anywhere; }
 
 /* ---------- Publicar ---------- */

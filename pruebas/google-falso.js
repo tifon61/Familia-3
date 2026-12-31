@@ -23,7 +23,7 @@ function crearHoja() {
     }),
     getRange: (fila, col, _alto, cols) => ({
       getValues: () => [Array.from({ length: cols }, (_, i) => (filas[fila - 1] || [])[col - 1 + i] ?? "")],
-      setValues: ([valores]) => valores.forEach((v, i) => (filas[fila - 1][col - 1 + i] = celda(v)))
+      setValues: ([valores]) => (filas[fila - 1] ||= []) && valores.forEach((v, i) => (filas[fila - 1][col - 1 + i] = celda(v)))
     })
   };
 }
