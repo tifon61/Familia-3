@@ -88,6 +88,7 @@ const Marco = {
     document.body.classList.toggle("backend-viejo", Api.backendViejo);
     document.body.classList.toggle("sin-resenas", !Datos.conResenas);
     document.body.classList.toggle("sin-etiquetas", !Datos.clavePush);
+    document.body.classList.toggle("sin-musica", !Datos.conMusica);
     const perfil = document.getElementById("mi-perfil");
     perfil.innerHTML = `${Util.avatar(yo)}<span>${Util.esc(yo.nombre)}</span>`;
     perfil.href = `perfil.html?id=${encodeURIComponent(yo.id)}`;

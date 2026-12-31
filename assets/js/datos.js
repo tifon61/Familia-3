@@ -12,6 +12,7 @@ const Datos = {
   estadias: [],
   conResenas: false, // false si el script de Google es anterior a las reseñas
   clavePush: "",    // vacía si es anterior a los avisos y las etiquetas
+  conMusica: false, // lo mismo, para las canciones
   fresco: false,    // false mientras se muestra lo guardado de la última vez
   alCambiar() {},
 
@@ -86,6 +87,7 @@ const Datos = {
     Datos.estadias = r.estadias || [];
     Datos.conResenas = Boolean(r.resenas);
     Datos.clavePush = r.clavePush || "";
+    Datos.conMusica = Boolean(r.musica);
     Datos.fresco = !guardado;
     if (r.posts) {
       try { localStorage.setItem(Datos.CACHE, JSON.stringify(r)); } catch { /* sin lugar: no importa */ }

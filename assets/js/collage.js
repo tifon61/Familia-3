@@ -5,7 +5,7 @@ const Collage = {
 
   dibujar() {
     const caja = document.getElementById("hoy");
-    const sirven = Datos.posts.filter((p) => p.driveUrl || p.descripcion);
+    const sirven = Datos.posts.filter((p) => p.driveUrl || p.descripcion || Musica.de(p));
     // "Hoy" no empieza a la misma hora en Argentina que en Australia: se toman
     // las últimas 24 horas. Si no hubo nada, lo último que haya.
     const deHoy = sirven.filter((p) => Date.now() - new Date(p.fecha) < 24 * 3600 * 1000);
@@ -35,8 +35,11 @@ const Collage = {
     const autor = Datos.persona(p.familiarId);
     const nombres = Muro.nombres(p);
     const giro = [-1.6, 1.2, 1.5, -1.1][i % 4];
-    const src = p.driveUrl && Util.url(p.driveUrl.replace(/sz=w\d+/, "sz=w600"));
-    const pie = `<span class="pie">${Util.avatar(autor, "chico")}<span>${Util.esc(nombres)}</span></span>`;
+    const cancion = Musica.de(p);
+    // Una canción sola se muestra con la tapa del disco.
+    const src = p.driveUrl ? Util.url(p.driveUrl.replace(/sz=w\d+/, "sz=w600"))
+      : cancion && !p.descripcion ? Musica.tapa(cancion, 600) : "";
+    const pie = `<span class="pie">${Util.avatar(autor, "chico")}<span>${Util.esc(nombres)}${cancion ? ` <span aria-label="con música">♪</span>` : ""}</span></span>`;
     return src
       ? `<button class="pieza" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Ver la publicación de ${Util.esc(nombres)}">
           <img src="${src}" alt="" loading="lazy" onerror="this.closest('.pieza').remove()">${p.tipo === "video" ? `<i>▶</i>` : ""}${pie}</button>`

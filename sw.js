@@ -1,6 +1,6 @@
 // "Service worker": un archivo que el navegador puede despertar aunque la app
 // esté cerrada. Llega un aviso vacío, va a buscar qué pasó y lo muestra.
-importScripts("assets/js/novedades.js?v=10");
+importScripts("assets/js/novedades.js?v=11");
 
 const SITIO = self.registration.scope;
 const caja = () => caches.open("familia-avisos");

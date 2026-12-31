@@ -30,6 +30,7 @@ const Api = {
       throw err;
     }
     // El script nuevo devuelve siempre todo actualizado; el viejo, no.
+    if (resp.canciones) return resp; // la única respuesta que no trae todo
     if (!resp.posts) return Api.leerViejo();
     Api.backendViejo = false;
     return resp;
