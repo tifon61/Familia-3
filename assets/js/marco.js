@@ -3,18 +3,20 @@
 // HTML. Se carga antes que los demás archivos, porque ellos buscan estos elementos.
 const Marco = {
   SECCIONES: [
-    // En el celular, Muro, Mapa y Hablar son tres vistas de la home.
-    ["muro", "index.html", "Muro"],
-    ["mapa", "index.html#ver-mapa", "Mapa"],
-    ["horas", "index.html#ver-horas", "Hablar"],
-    ["resenas", "resenas.html", "Reseñas"],
-    ["viajes", "viajes.html", "Viajes"]
+    // En el celular, Muro y Ahora (el mapa y las horas) son dos vistas de la home.
+    ["muro", "index.html", "Muro", '<path d="M4 11l8-7 8 7v9H4z"/>'],
+    ["horas", "index.html#ver-horas", "Ahora", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+    ["resenas", "resenas.html", "Reseñas", '<path d="M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8z"/>'],
+    ["viajes", "viajes.html", "Viajes", '<path d="M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12z"/><circle cx="12" cy="9" r="2"/>']
   ],
 
   montar() {
     const actual = document.body.dataset.pagina;
-    const enlace = ([id, href, texto]) =>
-      `<a href="${href}" data-vista="${id}" ${id === actual ? 'aria-current="page"' : ""}>${texto}</a>`;
+    const icono = (dibujo) => `<svg viewBox="0 0 24 24" aria-hidden="true">${dibujo}</svg>`;
+    const enlace = ([id, href, texto, dibujo]) =>
+      `<a href="${href}" data-vista="${id}" ${id === actual ? 'aria-current="page"' : ""}>${icono(dibujo)}${texto}</a>`;
+    const pestanas = Marco.SECCIONES.map(enlace);
+    pestanas.splice(2, 0, `<a href="index.html#publicar" data-publicar aria-label="Publicar"><b>${icono('<path d="M12 5v14M5 12h14"/>')}</b></a>`);
 
     document.body.insertAdjacentHTML("afterbegin", `
       <div id="fondo" aria-hidden="true"></div>
@@ -37,9 +39,12 @@ const Marco = {
       <header class="barra">
         <a class="marca" href="index.html">Familia Sedienta</a>
         <nav class="menu" aria-label="Secciones">
-          ${Marco.SECCIONES.filter(([id]) => id !== "mapa" && id !== "horas").map(enlace).join("")}
+          ${Marco.SECCIONES.filter(([id]) => id !== "horas").map(enlace).join("")}
         </nav>
-        <button id="btn-avisos" aria-label="Novedades">
+        <button id="btn-tema" class="redondo" aria-label="Cambiar entre modo claro y oscuro" title="Modo claro u oscuro">
+          ${icono('<path class="luna" d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"/><path class="sol" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/>')}
+        </button>
+        <button id="btn-avisos" class="redondo" aria-label="Novedades">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2 2 0 0 0 4 0"/></svg><b></b>
         </button>
         <a id="mi-perfil" href="#"></a>
@@ -48,7 +53,11 @@ const Marco = {
       <p id="aviso-viejo" class="aviso">Falta actualizar el script de Google: hasta entonces, algunas funciones no están disponibles. Los pasos están en SETUP.md.</p>`);
 
     document.body.insertAdjacentHTML("beforeend", `
-      <nav id="pestanas" aria-label="Secciones">${Marco.SECCIONES.map(enlace).join("")}</nav>
+      <nav id="pestanas" aria-label="Secciones">${pestanas.join("")}</nav>
+      <dialog id="dialogo-post" aria-label="Publicación">
+        <div class="cierre"><button class="redondo" data-cerrar aria-label="Cerrar">×</button></div>
+        <div id="post-abierto"></div>
+      </dialog>
       <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt="">
         <div><button data-paso="-1">Anterior</button><button data-cerrar>Cerrar</button><button data-paso="1">Siguiente</button></div></dialog>
       <dialog id="dialogo-avisos" aria-labelledby="t-avisos">
@@ -60,6 +69,7 @@ const Marco = {
       </dialog>
       <div id="avisos" role="status" popover="manual"></div>`);
 
+    document.getElementById("btn-tema").onclick = Tema.cambiar;
     document.getElementById("btn-salir").onclick = async () => {
       if (!confirm("¿Salir en este aparato?")) return;
       // Que no le sigan llegando mis avisos a quien use este aparato después.

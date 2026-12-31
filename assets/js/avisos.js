@@ -71,23 +71,13 @@ const Avisos = {
       location.href = `index.html?post=${encodeURIComponent(postId)}`;
       return;
     }
-    const mostrar = () => {
-      const el = [...document.querySelectorAll("#feed .postal")].find((p) => p.dataset.id === postId);
-      if (!el) {
-        if (!Datos.fresco) return; // capaz todavía no se bajó
-        Util.avisar("Esa publicación ya no está.");
-      }
-      Avisos.pendiente = null;
-      if (location.search) history.replaceState(null, "", location.pathname + location.hash);
-      if (!el) return;
-      el.scrollIntoView({ block: "start" });
-      el.classList.remove("destacada");
-      requestAnimationFrame(() => el.classList.add("destacada"));
-    };
-    if (document.body.dataset.vista === "muro") return mostrar();
-    // Cambiar de pestaña vuelve arriba de todo: recién después se baja.
-    addEventListener("hashchange", mostrar, { once: true });
-    location.hash = "#ver-muro";
+    Avisos.pendiente = postId;
+    const esta = Datos.posts.some((p) => p.id === postId);
+    if (!esta && !Datos.fresco) return; // capaz todavía no se bajó
+    Avisos.pendiente = null;
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+    if (esta) Muro.abrir(postId);
+    else Util.avisar("Esa publicación ya no está.");
   },
 
   // ---------- Avisos con la app cerrada ----------

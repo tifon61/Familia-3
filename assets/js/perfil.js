@@ -12,12 +12,14 @@ function dibujar() {
   }
   const f = Datos.persona(idFamiliar);
   document.title = `${f.nombre} · Familia Sedienta`;
-  cabecera.className = `perfil-header cielo ${Sol.cielo(f)}`;
+  cabecera.className = `perfil-header ${Cielo.clases(f)}`;
+  const c = Cielo.de(f);
   cabecera.innerHTML = `
+    ${Cielo.escena(f)}
     ${Util.avatar(f, "grande")}
     <div>
       <h1>${Util.esc(f.nombre)}</h1>
-      <p>${f.comparte ? Util.esc(Util.lugar(f)) : "No comparte su ubicación"}</p>
+      <p>${f.comparte ? Util.esc(Util.lugar(f)) : "No comparte su ubicación"}${c ? `. ${c.grados}°, ${c.texto}` : ""}</p>
       <p class="hora" id="hora"></p>
       <p id="dia"></p>
       ${f.estado ? `<p class="estado">${Util.esc(f.estado.emoji)} ${Util.esc(f.estado.texto)}</p>` : ""}
@@ -28,8 +30,9 @@ function dibujar() {
   viajes.hidden = false;
   viajes.href = `viajes.html?id=${encodeURIComponent(idFamiliar)}`;
   btnEditar.hidden = idFamiliar !== Sesion.actual.familiarId;
-  Muro.dibujar(document.getElementById("historico"), Datos.posts.filter((p) => Novedades.autores(p).includes(idFamiliar)),
+  Muro.mosaico(document.getElementById("historico"), Datos.posts.filter((p) => Novedades.autores(p).includes(idFamiliar)),
     `${f.nombre} todavía no publicó nada.`);
+  Cielo.buscar([f], dibujar);
 }
 
 function dibujarHora() {
@@ -89,6 +92,5 @@ form.onsubmit = async (e) => {
   }
 };
 
-Muro.escuchar(document.getElementById("historico"));
 Datos.iniciar(dibujar);
 setInterval(dibujarHora, 5000);
