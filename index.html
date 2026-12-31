@@ -1,25 +1,25 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <!-- El "?v=2" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
+  <!-- El "?v=3" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
        algo en assets/css o assets/js, subir el número en index.html y perfil.html. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#16305c">
-  <title>Familia Alrededor del Mundo</title>
+  <title>Familia Sedienta</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/img/icono-192.png">
-  <link rel="apple-touch-icon" href="assets/img/icono-192.png">
+  <link rel="icon" href="assets/img/icono-192.png?v=3">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=3">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/css/styles.css?v=2">
+  <link rel="stylesheet" href="assets/css/styles.css?v=3">
 </head>
 <body class="sin-sesion" data-vista="muro">
   <section id="entrada">
     <form>
-      <h1>Familia Alrededor del Mundo</h1>
+      <h1>Familia Sedienta</h1>
       <fieldset>
         <legend>¿Quién sos?</legend>
         <div class="quienes"></div>
@@ -34,7 +34,7 @@
 
   <div id="app">
     <header class="barra">
-      <h1>Familia Alrededor del Mundo</h1>
+      <h1>Familia Sedienta</h1>
       <a id="mi-perfil" href="#"></a>
       <button class="enlace" id="btn-salir">Salir</button>
     </header>
@@ -44,7 +44,7 @@
     <main>
       <div class="columna-muro">
         <p id="aviso-viejo" class="aviso">Falta actualizar el script de Google: por ahora no hay reacciones, comentarios ni estados. Los pasos están en SETUP.md.</p>
-        <p id="aviso-viaje" class="aviso" hidden>Tu aparato está en otro horario que tu ciudad guardada. ¿Estás de viaje? <button class="enlace">Actualizar ubicación</button></p>
+        <p id="aviso-viaje" class="aviso" hidden>Tu aparato está en otro horario que tu ciudad guardada. ¿Estás de viaje? <button class="enlace" data-accion="actualizar">Actualizar ubicación</button> <button class="enlace" data-accion="dejar">Dejar como está</button></p>
 
         <div class="yo">
           <button id="btn-estado"></button>
@@ -55,7 +55,9 @@
           <textarea name="descripcion" rows="3" maxlength="3000" placeholder="Contale algo a la familia" aria-label="Tu publicación"></textarea>
           <div id="vista-previa" hidden><button type="button" class="enlace" id="btn-quitar">Quitar</button></div>
           <div class="acciones">
-            <label class="boton">Foto o video<input type="file" name="archivo" accept="image/*,video/*"></label>
+            <button type="button" id="btn-camara">Sacar foto</button>
+            <input type="file" id="camara-celular" accept="image/*" capture="environment" hidden>
+            <label class="boton">Elegir foto o video<input type="file" name="archivo" accept="image/*,video/*"></label>
             <label id="con-lugar"><input type="checkbox" name="conLugar" checked> <span></span></label>
             <button type="submit" class="principal">Publicar</button>
           </div>
@@ -106,32 +108,51 @@
 
   <dialog id="dialogo-ubicacion" aria-labelledby="t-ubicacion">
     <form>
-      <h2 id="t-ubicacion">¿Dónde estás?</h2>
-      <button type="button" id="btn-detectar">Detectar mi ciudad</button>
-      <label>Ciudad <input name="ciudad" maxlength="80" required></label>
-      <label>País <input name="pais" maxlength="80" required></label>
-      <p class="nota">La familia ve la ciudad, no tu dirección. Tu hora sale de este aparato: <span id="zona-aparato"></span>.</p>
+      <h2 id="t-ubicacion">¿Dónde está cada uno?</h2>
+      <label>Persona <select name="quien"></select></label>
+      <div id="mapa-elegir"></div>
+      <p class="nota">Tocá el mapa para poner el punto donde quieras, o escribí la ciudad.</p>
+      <div class="dos">
+        <label>Lugar <input name="ciudad" maxlength="80" required autocomplete="off"></label>
+        <label>País <input name="pais" maxlength="80" autocomplete="off"></label>
+      </div>
+      <div class="acciones">
+        <button type="button" id="btn-buscar">Buscar en el mapa</button>
+        <button type="button" id="btn-detectar">Usar mi GPS</button>
+      </div>
+      <label>Zona horaria <select name="zona" required></select></label>
+      <p id="hora-lugar" role="status"></p>
       <div class="acciones">
         <button type="button" class="enlace" data-cerrar>Cancelar</button>
         <button type="button" class="enlace" id="btn-ocultar">Dejar de compartir</button>
-        <button type="submit" class="principal">Compartir</button>
+        <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-camara" aria-label="Sacar una foto">
+    <form>
+      <video autoplay playsinline muted></video>
+      <div class="acciones">
+        <button type="button" class="enlace" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal" disabled>Sacar</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt=""><button data-cerrar>Cerrar</button></dialog>
-  <div id="avisos" role="status"></div>
+  <div id="avisos" role="status" popover="manual"></div>
 
-  <script src="assets/js/config.js?v=2"></script>
+  <script src="assets/js/config.js?v=3"></script>
   <script src="assets/vendor/leaflet/leaflet.js"></script>
   <script src="assets/vendor/luxon.min.js"></script>
-  <script src="assets/js/util.js?v=2"></script>
-  <script src="assets/js/reloj.js?v=2"></script>
-  <script src="assets/js/api.js?v=2"></script>
-  <script src="assets/js/sesion.js?v=2"></script>
-  <script src="assets/js/datos.js?v=2"></script>
-  <script src="assets/js/muro.js?v=2"></script>
-  <script src="assets/js/mapa.js?v=2"></script>
-  <script src="assets/js/main.js?v=2"></script>
+  <script src="assets/js/util.js?v=3"></script>
+  <script src="assets/js/reloj.js?v=3"></script>
+  <script src="assets/js/api.js?v=3"></script>
+  <script src="assets/js/sesion.js?v=3"></script>
+  <script src="assets/js/datos.js?v=3"></script>
+  <script src="assets/js/muro.js?v=3"></script>
+  <script src="assets/js/mapa.js?v=3"></script>
+  <script src="assets/js/main.js?v=3"></script>
 </body>
 </html>

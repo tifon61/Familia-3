@@ -1,11 +1,16 @@
 // El mapa (Leaflet) con la familia y la sombra de la noche en tiempo real.
 const Mapa = {
-  iniciar() {
-    Mapa.mapa = L.map("mapa", { scrollWheelZoom: false, worldCopyJump: true, minZoom: 0, zoomSnap: 0.25 }).setView([5, 40], 1);
+  crear(id, opciones) {
+    const mapa = L.map(id, { worldCopyJump: true, minZoom: 0, zoomSnap: 0.25, ...opciones });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 12,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(Mapa.mapa);
+    }).addTo(mapa);
+    return mapa;
+  },
+
+  iniciar() {
+    Mapa.mapa = Mapa.crear("mapa", { scrollWheelZoom: false }).setView([5, 40], 1);
     Mapa.noche = L.polygon([], { stroke: false, fillColor: "#0f1c3f", fillOpacity: 0.42, interactive: false }).addTo(Mapa.mapa);
     Mapa.personas = L.layerGroup().addTo(Mapa.mapa);
     Mapa.dibujarNoche();

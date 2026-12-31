@@ -11,7 +11,7 @@ function dibujar() {
     return;
   }
   const f = Datos.persona(idFamiliar);
-  document.title = `${f.nombre} · Familia`;
+  document.title = `${f.nombre} · Familia Sedienta`;
   cabecera.className = `perfil-header cielo ${Sol.cielo(f)}`;
   cabecera.innerHTML = `
     ${Util.avatar(f, "grande")}

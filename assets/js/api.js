@@ -8,7 +8,8 @@ const Api = {
   async pedir(accion, datos = {}) {
     const { clave, familiarId } = Sesion.actual || {};
     const cuerpo = { accion, clave, ...datos };
-    if (accion !== "leer") cuerpo.familiarId = familiarId;
+    // Casi siempre es quien usa la app, salvo al ubicar a otra persona.
+    if (accion !== "leer") cuerpo.familiarId = datos.familiarId || familiarId;
 
     let resp;
     try {
@@ -38,6 +39,12 @@ const Api = {
     Api.backendViejo = true;
     const resp = await fetch(APP_CONFIG.APPS_SCRIPT_URL);
     return resp.json();
+  },
+
+  // Para los servicios gratuitos: si en 5 segundos no contestan, se sigue sin
+  // ellos en vez de dejar a la persona esperando.
+  traer(url) {
+    return fetch(url, { signal: AbortSignal.timeout(5000) });
   },
 
   archivoABase64(archivo) {
@@ -94,7 +101,7 @@ const Api = {
   // Coordenadas → ciudad, con Nominatim (OpenStreetMap). null si falla.
   async ciudadDe({ lat, lon }) {
     try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=${lat}&lon=${lon}&accept-language=es`);
+      const r = await Api.traer(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat=${lat}&lon=${lon}&accept-language=es`);
       const d = (await r.json()).address || {};
       return { ciudad: d.city || d.town || d.village || d.municipality || d.county || "", pais: d.country || "" };
     } catch {
@@ -106,8 +113,18 @@ const Api = {
   async coordenadasDe(ciudad, pais) {
     try {
       const q = encodeURIComponent([ciudad, pais].filter(Boolean).join(", "));
-      const [r] = await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${q}`)).json();
+      const [r] = await (await Api.traer(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${q}`)).json();
       return r ? { lat: +(+r.lat).toFixed(2), lon: +(+r.lon).toFixed(2) } : null;
+    } catch {
+      return null;
+    }
+  },
+
+  // Coordenadas → zona horaria ("Europe/Rome"). null si falla.
+  async zonaDe({ lat, lon }) {
+    try {
+      const r = await Api.traer(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&timezone=auto`);
+      return (await r.json()).timezone || null;
     } catch {
       return null;
     }
@@ -118,7 +135,7 @@ const Api = {
     if (!lugares.length) return [];
     try {
       const lista = (campo) => lugares.map((l) => l[campo]).join(",");
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lista("lat")}&longitude=${lista("lon")}&current=temperature_2m,weather_code`);
+      const r = await Api.traer(`https://api.open-meteo.com/v1/forecast?latitude=${lista("lat")}&longitude=${lista("lon")}&current=temperature_2m,weather_code`);
       const d = await r.json();
       return (Array.isArray(d) ? d : [d]).map((x) => ({
         grados: Math.round(x.current.temperature_2m),
