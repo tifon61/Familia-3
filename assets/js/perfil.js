@@ -28,7 +28,7 @@ function dibujar() {
   viajes.hidden = false;
   viajes.href = `viajes.html?id=${encodeURIComponent(idFamiliar)}`;
   btnEditar.hidden = idFamiliar !== Sesion.actual.familiarId;
-  Muro.dibujar(document.getElementById("historico"), Datos.posts.filter((p) => p.familiarId === idFamiliar),
+  Muro.dibujar(document.getElementById("historico"), Datos.posts.filter((p) => Novedades.autores(p).includes(idFamiliar)),
     `${f.nombre} todavía no publicó nada.`);
 }
 

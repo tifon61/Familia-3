@@ -70,7 +70,7 @@ input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; }
 .error-form:empty { display: none; }
 .aviso { background: #fff4d6; border: 1px solid #e4c878; border-radius: var(--radio); padding: 10px 14px; }
 #aviso-viejo { display: none; margin-bottom: 16px; }
-:is(.backend-viejo, .sin-resenas) #aviso-viejo { display: block; }
+:is(.backend-viejo, .sin-resenas, .sin-etiquetas) #aviso-viejo { display: block; }
 .backend-viejo #btn-estado { display: none; }
 
 .avatar {
@@ -139,6 +139,10 @@ input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; }
 .menu a:hover { background: var(--papel); }
 .menu [aria-current] { background: var(--tinta); color: #fff; }
 #mi-perfil { display: flex; align-items: center; gap: 8px; color: inherit; font-weight: 600; text-decoration: none; }
+#btn-avisos { position: relative; flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 50%; }
+#btn-avisos svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#btn-avisos b { position: absolute; top: -4px; right: -4px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--rojo); color: #fff; font-size: .75rem; line-height: 20px; }
+#btn-avisos b:empty { display: none; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; margin-top: 24px; }
 .columna-muro, aside, #feed, #historico { display: grid; gap: 16px; min-width: 0; }
 .tarjeta { display: grid; gap: 12px; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 16px; min-width: 0; }
@@ -165,6 +169,24 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 #form-publicar input[type=checkbox] { accent-color: var(--azul); width: 18px; height: 18px; vertical-align: -3px; }
 #vista-previa img, #vista-previa video { display: block; max-height: 260px; border-radius: 6px; }
 
+#con-quien summary { cursor: pointer; font-weight: 600; color: var(--azul); padding: 4px 0; }
+#con-quien .chips { margin-top: 8px; }
+.sin-etiquetas #con-quien { display: none; }
+
+/* ---------- Lo de hoy (solo celular) ---------- */
+#hoy { display: none; gap: 12px; }
+.piezas { display: flex; gap: 10px; align-items: flex-start; }
+.piezas > div { flex: 1; min-width: 0; display: grid; gap: 12px; }
+.pieza { position: relative; display: block; width: 100%; padding: 0; border: 5px solid #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 12px #14233f40; text-align: left; }
+.pieza img { display: block; width: 100%; height: auto; aspect-ratio: auto 4 / 5; background: #c8d8ee; }
+.pieza .pie { display: flex; align-items: center; gap: 6px; font-size: .85rem; line-height: 1.2; }
+.pieza .pie span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.pieza img ~ .pie { position: absolute; inset: auto 0 0; padding: 26px 8px 8px; color: #fff; background: linear-gradient(#0000, #000b); }
+.pieza img ~ .pie .avatar { color: var(--tinta); }
+.pieza i { position: absolute; inset: 0; display: grid; place-items: center; font: 2.4rem sans-serif; color: #fff; text-shadow: 0 2px 8px #000a; }
+.pieza.nota-dia { display: grid; gap: 14px; padding: 14px 12px 10px; }
+.dicho { font: 600 1.1rem/1.3 var(--titulos); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+
 /* ---------- Postales ---------- */
 .postal {
   position: relative;
@@ -178,7 +200,14 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 .postal header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-right: 104px; }
 .postal time { font-size: .875rem; color: var(--tenue); }
 .postal header .enlace { font-size: .875rem; }
-.autor { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.autor { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.autor a { color: inherit; font-weight: 700; text-decoration: none; }
+.autor a:hover { text-decoration: underline; }
+.caras { display: flex; flex: none; }
+.caras .avatar + .avatar { margin-left: -14px; }
+.postal { scroll-margin-top: 12px; }
+.destacada { animation: destacar 2.5s ease-out; }
+@keyframes destacar { from { box-shadow: 0 0 0 4px var(--azul); } }
 .texto { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.0625rem; max-width: 65ch; }
 
 /* Flota a la derecha para que el texto lo rodee y nunca quede debajo. */
@@ -233,6 +262,14 @@ dialog label, #form-perfil label { display: grid; gap: 6px; font-weight: 600; }
 #hora-lugar { font-weight: 600; min-height: 1.5em; }
 #dialogo-camara { width: min(640px, calc(100vw - 32px)); }
 #dialogo-camara video { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #0d1836; border-radius: 6px; transform: scaleX(-1); }
+#dialogo-avisos { padding: 20px; }
+#dialogo-avisos > * + * { margin-top: 12px; }
+#lista-avisos { list-style: none; padding: 0; max-height: 55vh; overflow-y: auto; }
+#lista-avisos button { display: flex; gap: 10px; width: 100%; padding: 10px 8px; border: 0; background: none; font-weight: 400; text-align: left; }
+#lista-avisos button:hover { background: var(--fondo); }
+#lista-avisos button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+#lista-avisos small { color: var(--tenue); white-space: nowrap; }
+#lista-avisos .nueva { background: #e3ecfa; border-radius: var(--radio); }
 #visor { width: auto; max-width: 96vw; max-height: 96vh; background: none; overflow: visible; }
 #visor img { display: block; max-width: 96vw; max-height: 86vh; border-radius: 4px; }
 #visor button { display: block; margin: 10px auto 0; }
@@ -301,6 +338,8 @@ h1 { font-size: 1.8rem; }
   #cielos { display: flex; overflow-x: auto; margin: 0 -14px; padding: 0 14px 4px; scroll-snap-type: x proximity; scroll-padding: 14px; }
   #cielos .cielo { flex: 0 0 150px; scroll-snap-align: start; }
   main { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  #hoy { display: grid; }
+  #mi-perfil span:last-child { display: none; }
   body[data-vista=muro] aside,
   body:is([data-vista=mapa], [data-vista=horas]) .columna-muro,
   body[data-vista=mapa] .seccion-horas,

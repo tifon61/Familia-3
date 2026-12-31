@@ -11,6 +11,8 @@ const Datos = {
   resenas: [],
   estadias: [],
   conResenas: false, // false si el script de Google es anterior a las reseñas
+  clavePush: "",    // vacía si es anterior a los avisos y las etiquetas
+  fresco: false,    // false mientras se muestra lo guardado de la última vez
   alCambiar() {},
 
   async iniciar(alCambiar) {
@@ -25,7 +27,7 @@ const Datos = {
       document.body.classList.remove("sin-sesion");
       // Google tarda 2-3 segundos: mientras tanto se muestra lo último visto.
       const previo = localStorage.getItem(Datos.CACHE);
-      if (previo) Datos.aplicar(JSON.parse(previo));
+      if (previo) Datos.aplicar(JSON.parse(previo), false, true);
       await Datos.actualizar();
     }
 
@@ -53,7 +55,7 @@ const Datos = {
     return true;
   },
 
-  aplicar(r, soloSiVacio = false) {
+  aplicar(r, soloSiVacio = false, guardado = false) {
     if (soloSiVacio && Datos.familiares.length) return;
     const porId = (lista) => Object.fromEntries((lista || []).map((x) => [x.familiarId, x]));
     const ubicaciones = porId(r.ubicaciones);
@@ -83,6 +85,8 @@ const Datos = {
     Datos.resenas = r.resenas || [];
     Datos.estadias = r.estadias || [];
     Datos.conResenas = Boolean(r.resenas);
+    Datos.clavePush = r.clavePush || "";
+    Datos.fresco = !guardado;
     if (r.posts) {
       try { localStorage.setItem(Datos.CACHE, JSON.stringify(r)); } catch { /* sin lugar: no importa */ }
     }

@@ -39,6 +39,9 @@ const Marco = {
         <nav class="menu" aria-label="Secciones">
           ${Marco.SECCIONES.filter(([id]) => id !== "mapa" && id !== "horas").map(enlace).join("")}
         </nav>
+        <button id="btn-avisos" aria-label="Novedades">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2 2 0 0 0 4 0"/></svg><b></b>
+        </button>
         <a id="mi-perfil" href="#"></a>
         <button class="enlace" id="btn-salir">Salir</button>
       </header>
@@ -47,9 +50,20 @@ const Marco = {
     document.body.insertAdjacentHTML("beforeend", `
       <nav id="pestanas" aria-label="Secciones">${Marco.SECCIONES.map(enlace).join("")}</nav>
       <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt=""><button data-cerrar>Cerrar</button></dialog>
+      <dialog id="dialogo-avisos" aria-labelledby="t-avisos">
+        <h2 id="t-avisos">Novedades</h2>
+        <ul id="lista-avisos"></ul>
+        <p class="nota" id="nota-permiso" hidden></p>
+        <div class="acciones"><button id="btn-permiso" hidden></button><button class="enlace" data-cerrar>Cerrar</button></div>
+      </dialog>
       <div id="avisos" role="status" popover="manual"></div>`);
 
-    document.getElementById("btn-salir").onclick = () => confirm("¿Salir en este aparato?") && Sesion.salir();
+    document.getElementById("btn-salir").onclick = async () => {
+      if (!confirm("¿Salir en este aparato?")) return;
+      // Que no le sigan llegando mis avisos a quien use este aparato después.
+      await Promise.race([Avisos.olvidar().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+      Sesion.salir();
+    };
 
     document.querySelectorAll("dialog").forEach((d) => {
       d.addEventListener("click", (e) => {
@@ -73,9 +87,12 @@ const Marco = {
     const yo = Datos.yo();
     document.body.classList.toggle("backend-viejo", Api.backendViejo);
     document.body.classList.toggle("sin-resenas", !Datos.conResenas);
+    document.body.classList.toggle("sin-etiquetas", !Datos.clavePush);
     const perfil = document.getElementById("mi-perfil");
     perfil.innerHTML = `${Util.avatar(yo)}<span>${Util.esc(yo.nombre)}</span>`;
     perfil.href = `perfil.html?id=${encodeURIComponent(yo.id)}`;
+    perfil.setAttribute("aria-label", `Mi perfil: ${yo.nombre}`);
+    Avisos.dibujar();
   }
 };
 Marco.montar();

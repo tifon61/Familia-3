@@ -11,6 +11,7 @@
 // - "Comentarios":   los que quieras por publicación.
 // - "Resenas":       puntajes de lugares, películas, series, libros y comidas.
 // - "Estadias":      por dónde pasó cada uno (la bitácora de viajes).
+// - "Suscripciones": en qué aparatos pidió avisos cada uno.
 //
 // Todo entra por doPost como JSON: { accion, clave, familiarId, ... }.
 //
@@ -26,7 +27,9 @@ const FOLDER_ID = "1ZSB2d5IFvndyLStUaROiuVnqd9A9WL0h";
 const HOJAS = {
   Publicaciones: [
     "id", "familiarId", "tipo", "titulo", "descripcion",
-    "ciudad", "pais", "driveUrl", "fileId", "fecha", "zonaHoraria"
+    "ciudad", "pais", "driveUrl", "fileId", "fecha", "zonaHoraria",
+    "recorte", // ya no se usa, pero la columna puede existir: no reutilizar
+    "con"      // con quiénes se publicó: "karen,paola"
   ],
   Ubicaciones: [
     "familiarId", "ciudad", "pais", "lat", "lon", "zonaHoraria", "actualizadoEn", "compartir"
@@ -40,10 +43,12 @@ const HOJAS = {
     "ciudad", "pais", "lat", "lon", "fechaVisita", "driveUrl", "fileId", "fecha"
   ],
   // origen: "auto" (cambió su ubicación) o "manual" (la cargó en la bitácora).
-  Estadias: ["id", "familiarId", "ciudad", "pais", "lat", "lon", "desde", "hasta", "nota", "origen"]
+  Estadias: ["id", "familiarId", "ciudad", "pais", "lat", "lon", "desde", "hasta", "nota", "origen"],
+  Suscripciones: ["endpoint", "familiarId", "fecha"]
 };
 
 const TIPOS_RESENA = ["lugar", "pelicula", "serie", "libro", "comida"];
+const SITIO = "https://tifon61.github.io/Familia-3/";
 const EMOJIS_REACCION = ["❤️", "😂", "😮", "👏", "🥹"];
 
 // Qué función atiende cada acción. "leer" no hace nada: la respuesta de
@@ -52,6 +57,9 @@ const ACCIONES = {
   leer: function () {},
   publicar: accionPublicar,
   borrarPublicacion: accionBorrarPublicacion,
+  quitarme: accionQuitarme,
+  suscribir: accionSuscribir,
+  desuscribir: accionDesuscribir,
   ubicacion: accionUbicacion,
   ocultarUbicacion: accionOcultarUbicacion,
   perfil: accionPerfil,
@@ -103,7 +111,11 @@ function errorConCodigo(codigo, mensaje) {
 
 function leerTodo() {
   return {
-    posts: obtenerFilas("Publicaciones"),
+    posts: obtenerFilas("Publicaciones").map(function (p) {
+      delete p.recorte;
+      return p;
+    }),
+    clavePush: clavePublicaPush(),
     // Quien dejó de compartir solo expone su zona horaria (para el reloj).
     ubicaciones: obtenerFilas("Ubicaciones").map(function (u) {
       const oculta = u.compartir === "no";
@@ -142,6 +154,7 @@ function accionPublicar(b) {
   }
 
   const u = b.ubicacion || {};
+  const con = listaDePersonas(b.con).filter(function (id) { return id !== b.familiarId; });
   conTurno(function () {
     agregarFila("Publicaciones", {
       id: Utilities.getUuid(),
@@ -154,8 +167,19 @@ function accionPublicar(b) {
       driveUrl: subida.driveUrl,
       fileId: subida.fileId,
       fecha: new Date().toISOString(),
-      zonaHoraria: recortar(u.zonaHoraria, 60)
+      zonaHoraria: recortar(u.zonaHoraria, 60),
+      con: con.join(",")
     });
+  });
+  avisarA(con);
+}
+
+// A quien etiquetaron puede no gustarle: se saca sin borrar la publicación.
+function accionQuitarme(b) {
+  conTurno(function () {
+    const post = buscarPublicacion(b.postId);
+    post.con = listaDePersonas(post.con).filter(function (id) { return id !== b.familiarId; }).join(",");
+    actualizarFila("Publicaciones", post.id, post);
   });
 }
 
@@ -226,8 +250,9 @@ function accionEstado(b) {
 // la reemplaza.
 function accionReaccionar(b) {
   if (EMOJIS_REACCION.indexOf(b.emoji) === -1) throw new Error("Reacción desconocida");
+  let interesados = [];
   conTurno(function () {
-    exigirPublicacion(b.postId);
+    const post = buscarPublicacion(b.postId);
     const esMia = function (f) { return f.postId === b.postId && f.familiarId === b.familiarId; };
     const anterior = obtenerFilas("Reacciones").filter(esMia)[0];
     borrarFilas("Reacciones", esMia);
@@ -235,20 +260,28 @@ function accionReaccionar(b) {
       agregarFila("Reacciones", {
         postId: b.postId, familiarId: b.familiarId, emoji: b.emoji, fecha: new Date().toISOString()
       });
+      interesados = autores(post);
     }
   });
+  avisarA(interesados, b.familiarId);
 }
 
 function accionComentar(b) {
   const texto = recortar(b.texto, 1000);
   if (!texto) throw new Error("El comentario está vacío");
+  let interesados = [];
   conTurno(function () {
-    exigirPublicacion(b.postId);
+    const post = buscarPublicacion(b.postId);
+    // También a quienes ya comentaron ahí: es una conversación.
+    interesados = autores(post).concat(obtenerFilas("Comentarios")
+      .filter(function (c) { return c.postId === post.id; })
+      .map(function (c) { return c.familiarId; }));
     agregarFila("Comentarios", {
       id: Utilities.getUuid(), postId: b.postId, familiarId: b.familiarId,
       texto: texto, fecha: new Date().toISOString()
     });
   });
+  avisarA(interesados, b.familiarId);
 }
 
 function accionBorrarComentario(b) {
@@ -371,9 +404,21 @@ function anotarEnBitacora(familiarId, u) {
 
 // ---------- Reglas compartidas ----------
 
-function exigirPublicacion(postId) {
-  const existe = obtenerFilas("Publicaciones").some(function (f) { return f.id === postId; });
-  if (!existe) throw new Error("Esa publicación ya no existe");
+function buscarPublicacion(postId) {
+  const post = obtenerFilas("Publicaciones").filter(function (f) { return f.id === postId; })[0];
+  if (!post) throw new Error("Esa publicación ya no existe");
+  return post;
+}
+
+// "karen,paola" → ["karen", "paola"], sin repetidos ni cosas raras.
+function listaDePersonas(texto) {
+  return String(texto || "").split(",").filter(function (id, i, todos) {
+    return /^[a-z0-9_-]{1,40}$/i.test(id) && todos.indexOf(id) === i;
+  }).slice(0, 20);
+}
+
+function autores(post) {
+  return [post.familiarId].concat(listaDePersonas(post.con));
 }
 
 function buscarPropia(hoja, id, familiarId) {
@@ -410,6 +455,191 @@ function redondear(coordenada) {
   const n = Number(coordenada);
   return isFinite(n) ? Math.round(n * 100) / 100 : "";
 }
+
+// ---------- Avisos en el teléfono (Web Push) ----------
+//
+// Cada navegador que acepta avisos da una dirección ("endpoint") de Google,
+// Apple, Mozilla o Microsoft. Mandarle un POST hace sonar ESE aparato, aunque la
+// app esté cerrada. El aviso va vacío: es solo un "despertate", y el aparato
+// viene a buscar acá qué pasó. Así esas empresas no ven nada de la familia.
+
+const SERVICIOS_PUSH = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\/[^\s]+$/;
+
+function accionSuscribir(b) {
+  // Sin esta lista, cualquiera podría hacer que el script llame a cualquier web.
+  if (!SERVICIOS_PUSH.test(b.endpoint || "") || b.endpoint.length > 1000) throw new Error("Este navegador no permite avisos");
+  conTurno(function () {
+    // Un aparato avisa a una sola persona: la última que entró.
+    borrarFilas("Suscripciones", function (f) { return f.endpoint === b.endpoint; });
+    agregarFila("Suscripciones", { endpoint: b.endpoint, familiarId: b.familiarId, fecha: new Date().toISOString() });
+  });
+}
+
+function accionDesuscribir(b) {
+  conTurno(function () {
+    borrarFilas("Suscripciones", function (f) { return f.endpoint === b.endpoint && f.familiarId === b.familiarId; });
+  });
+}
+
+// Si un aviso falla no se cancela nada: el comentario ya quedó guardado.
+function avisarA(personas, menos) {
+  try {
+    const destinos = obtenerFilas("Suscripciones").filter(function (s) {
+      return s.familiarId !== menos && personas.indexOf(s.familiarId) !== -1 && SERVICIOS_PUSH.test(s.endpoint);
+    });
+    if (!destinos.length) return;
+    const firmas = {};
+    const respuestas = UrlFetchApp.fetchAll(destinos.map(function (s) {
+      const origen = s.endpoint.match(/^https:\/\/[^\/]+/)[0];
+      firmas[origen] = firmas[origen] || firmarPush(origen);
+      return {
+        url: s.endpoint, method: "post", payload: "", muteHttpExceptions: true,
+        headers: { TTL: "86400", Urgency: "high", Authorization: firmas[origen] }
+      };
+    }));
+    // 404 y 410 quieren decir "ese aparato ya no quiere avisos".
+    const muertas = destinos.filter(function (s, i) {
+      return [404, 410].indexOf(respuestas[i].getResponseCode()) !== -1;
+    }).map(function (s) { return s.endpoint; });
+    if (muertas.length) {
+      conTurno(function () {
+        borrarFilas("Suscripciones", function (f) { return muertas.indexOf(f.endpoint) !== -1; });
+      });
+    }
+  } catch (err) {
+    console.error("No se pudieron mandar los avisos: " + err.message);
+  }
+}
+
+// Ejecutala UNA vez desde el editor: hace que Google pida el permiso nuevo
+// (conectarse con otros servicios), que hace falta para mandar los avisos.
+function autorizarAvisos() {
+  UrlFetchApp.fetch(SITIO);
+  clavePublicaPush();
+  console.log("Listo: los avisos están autorizados.");
+}
+
+// El par de claves se crea solo la primera vez y la privada no sale de acá.
+function clavePublicaPush() {
+  const props = PropertiesService.getScriptProperties();
+  let publica = props.getProperty("PUSH_PUBLICA");
+  if (publica) return publica;
+  conTurno(function () {
+    publica = props.getProperty("PUSH_PUBLICA"); // ¿la creó otro mientras esperaba?
+    if (publica) return;
+    const azar = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid();
+    const d = Curva.reducir(Curva.deBytes(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, azar)));
+    const punto = Curva.porG(d);
+    publica = base64Url([4].concat(Curva.aBytes(punto.x), Curva.aBytes(punto.y)));
+    props.setProperty("PUSH_PRIVADA", d.toString(16));
+    props.setProperty("PUSH_PUBLICA", publica);
+  });
+  return publica;
+}
+
+// Firma "soy el servidor de esta familia" (estándar VAPID: un JWT con ES256).
+function firmarPush(origen) {
+  const parte = function (obj) { return base64Url(Utilities.newBlob(JSON.stringify(obj)).getBytes()); };
+  const mensaje = parte({ typ: "JWT", alg: "ES256" }) + "." +
+    parte({ aud: origen, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SITIO });
+  const d = Curva.numero(PropertiesService.getScriptProperties().getProperty("PUSH_PRIVADA"));
+  return "vapid t=" + mensaje + "." + base64Url(Curva.firmar(d, mensaje)) + ", k=" + clavePublicaPush();
+}
+
+function base64Url(bytes) {
+  // Los bytes de Google van de -128 a 127, no de 0 a 255.
+  return Utilities.base64EncodeWebSafe(bytes.map(function (n) { return n > 127 ? n - 256 : n; })).replace(/=+$/, "");
+}
+
+// Firma digital con la curva elíptica P-256. Apps Script no la trae, así que
+// está hecha a mano. La idea: multiplicar un punto (G) por un número secreto es
+// fácil, pero deducir el número mirando el resultado es imposible en la práctica.
+const Curva = {
+  numero: function (hex) { return BigInt("0x" + hex); },
+
+  c: function () {
+    if (!Curva.datos) {
+      Curva.datos = {
+        p: Curva.numero("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff"),
+        n: Curva.numero("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),
+        g: {
+          x: Curva.numero("6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"),
+          y: Curva.numero("4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5"),
+          z: BigInt(1)
+        }
+      };
+    }
+    return Curva.datos;
+  },
+
+  mod: function (a, m) { const r = a % m; return r < BigInt(0) ? r + m : r; },
+
+  inverso: function (a, m) { // algoritmo de Euclides extendido
+    let r0 = m, r1 = Curva.mod(a, m), t0 = BigInt(0), t1 = BigInt(1);
+    while (r1 !== BigInt(0)) {
+      const q = r0 / r1;
+      [r0, r1] = [r1, r0 - q * r1];
+      [t0, t1] = [t1, t0 - q * t1];
+    }
+    return Curva.mod(t0, m);
+  },
+
+  doble: function (a) {
+    const p = Curva.c().p, m = function (v) { return Curva.mod(v, p); };
+    const delta = m(a.z * a.z), gamma = m(a.y * a.y), beta = m(a.x * gamma);
+    const alfa = m(BigInt(3) * (a.x - delta) * (a.x + delta));
+    const x = m(alfa * alfa - BigInt(8) * beta);
+    return {
+      x: x,
+      y: m(alfa * (BigInt(4) * beta - x) - BigInt(8) * gamma * gamma),
+      z: m(BigInt(2) * a.y * a.z)
+    };
+  },
+
+  suma: function (a, b) {
+    if (!a) return b;
+    const p = Curva.c().p, m = function (v) { return Curva.mod(v, p); };
+    const aa = m(a.z * a.z), bb = m(b.z * b.z);
+    const u = m(a.x * bb), s = m(a.y * bb * b.z);
+    const h = m(b.x * aa - u), r = m(b.y * aa * a.z - s);
+    if (h === BigInt(0)) return r === BigInt(0) ? Curva.doble(a) : null;
+    const hh = m(h * h), hhh = m(h * hh), v = m(u * hh);
+    const x = m(r * r - hhh - BigInt(2) * v);
+    return { x: x, y: m(r * (v - x) - s * hhh), z: m(h * a.z * b.z) };
+  },
+
+  porG: function (k) {
+    const c = Curva.c();
+    let total = null;
+    k.toString(2).split("").forEach(function (bit) {
+      if (total) total = Curva.doble(total);
+      if (bit === "1") total = Curva.suma(total, c.g);
+    });
+    const zi = Curva.inverso(total.z, c.p), zi2 = Curva.mod(zi * zi, c.p);
+    return { x: Curva.mod(total.x * zi2, c.p), y: Curva.mod(total.y * zi2 * zi, c.p) };
+  },
+
+  // Entre 1 y n-1, que es lo que vale como número secreto.
+  reducir: function (v) { return Curva.mod(v, Curva.c().n - BigInt(1)) + BigInt(1); },
+
+  deBytes: function (bytes) {
+    return Curva.numero(bytes.map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join(""));
+  },
+
+  aBytes: function (v) {
+    return ("0".repeat(64) + v.toString(16)).slice(-64).match(/../g).map(function (h) { return parseInt(h, 16); });
+  },
+
+  firmar: function (d, mensaje) {
+    const n = Curva.c().n;
+    const resumen = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, mensaje);
+    // k tiene que ser secreto y distinto cada vez: si se repite, se deduce la clave.
+    const k = Curva.reducir(Curva.deBytes(Utilities.computeHmacSha256Signature(mensaje + Utilities.getUuid(), d.toString(16))));
+    const r = Curva.mod(Curva.porG(k).x, n);
+    const s = Curva.mod(Curva.inverso(k, n) * (Curva.deBytes(resumen) + r * d), n);
+    return Curva.aBytes(r).concat(Curva.aBytes(s));
+  }
+};
 
 // ---------- Drive ----------
 

@@ -36,7 +36,8 @@ No se pierde nada: la planilla y las fotos siguen sirviendo. En este orden:
 
 1. Publicá primero el sitio nuevo. Mientras el script sea el viejo, el sitio funciona y muestra un aviso.
 2. Reemplazá todo `Code.gs` por el de este repositorio y guardá.
-3. **Implementar → Administrar implementaciones → lápiz → Versión: Nueva versión → Implementar**. Así la URL sigue siendo la misma.
+3. Arriba, en la lista de funciones, elegí **autorizarAvisos** y tocá **Ejecutar**. Google pide un permiso nuevo ("conectarse a un servicio externo"): es para mandar los avisos a los teléfonos. Se hace una sola vez.
+4. **Implementar → Administrar implementaciones → lápiz → Versión: Nueva versión → Implementar**. Así la URL sigue siendo la misma.
 
 ## Paso 4 — Conectar el sitio con el script
 
