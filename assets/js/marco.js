@@ -17,6 +17,7 @@ const Marco = {
       `<a href="${href}" data-vista="${id}" ${id === actual ? 'aria-current="page"' : ""}>${texto}</a>`;
 
     document.body.insertAdjacentHTML("afterbegin", `
+      <div id="fondo" aria-hidden="true"></div>
       <section id="entrada">
         <form>
           <h1>Familia Sedienta</h1>
@@ -68,6 +69,7 @@ const Marco = {
   },
 
   dibujar() {
+    Fondo.dibujar();
     const yo = Datos.yo();
     document.body.classList.toggle("backend-viejo", Api.backendViejo);
     document.body.classList.toggle("sin-resenas", !Datos.conResenas);

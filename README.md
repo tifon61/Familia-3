@@ -40,6 +40,7 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 | `assets/js/reloj.js` | Zonas horarias y posición del Sol |
 | `assets/js/mapa.js` | Mapa con la sombra de la noche |
 | `assets/js/marco.js` | Lo que se repite en todas las páginas: entrada, menú, visor de fotos |
+| `assets/js/fondo.js` | El collage de fondo con las últimas fotos |
 | `assets/js/bitacora.js` | Arma los viajes de cada uno a partir de lo que ya hizo en la app |
 | `assets/js/main.js`, `perfil.js`, `resenas.js`, `viajes.js` | Lo propio de cada página |
 | `pruebas/` | Un Google de mentira para correr el backend real en tu compu |

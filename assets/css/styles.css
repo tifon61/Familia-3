@@ -91,6 +91,24 @@ input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; }
 .avatar.chico { width: 28px; height: 28px; font-size: .8rem; }
 .avatar.grande { width: 96px; height: 96px; font-size: 2.2rem; }
 
+/* ---------- Fondo con las fotos ---------- */
+#fondo {
+  position: fixed; inset: -12vh -8vw; z-index: -1; overflow: hidden; pointer-events: none;
+  display: flex; gap: 8px; transform: rotate(-4deg);
+}
+#fondo div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#fondo div:nth-child(even) { margin-top: -70px; }
+#fondo img { display: block; width: 100%; object-fit: cover; border-radius: 14px; background: #c8d8ee; }
+#fondo .nueva { animation: aparecer .9s ease-out; }
+@keyframes aparecer { from { opacity: 0; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { #fondo .nueva { animation: none; } }
+.sin-sesion #fondo { display: none; }
+
+/* Detrás del contenido va un velo: las fotos se ven limpias a los costados y
+   apenas en el medio, donde hay que leer. */
+.con-fondo #app { background: #e9eff6d9; min-height: calc(100vh - 8px); align-content: start; }
+.con-fondo #app :is(.nota, .vacio, #resumen) { color: var(--tinta); }
+
 /* ---------- Entrada ---------- */
 #entrada { display: none; }
 .sin-sesion #entrada { display: grid; place-items: center; min-height: calc(100vh - 8px); padding: 20px; }
