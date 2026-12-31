@@ -151,3 +151,87 @@ test("si otra persona crea la hoja un instante antes, no falla", () => {
   assert.equal(b.pedir("leer").ok, true);
   assert.equal(b.pedir("publicar", { familiarId: "karen", descripcion: "hola" }).posts[0].descripcion, "hola");
 });
+
+test("publicar con otros, y sacarse de una publicación", () => {
+  const b = crearBackend();
+  const p = b.pedir("publicar", { familiarId: "karen", descripcion: "x", con: "paola,karen,paola,<b>,mauri" }).posts[0];
+  assert.equal(p.con, "paola,mauri");
+  const r = b.pedir("quitarme", { familiarId: "paola", postId: p.id }).posts[0];
+  assert.deepEqual(r, { ...p, con: "mauri" });
+  // Etiquetado no es dueño: no la puede borrar.
+  assert.equal(b.pedir("borrarPublicacion", { familiarId: "mauri", postId: p.id }).ok, false);
+});
+
+test("una planilla que pasó por las figuritas no mezcla columnas", () => {
+  const b = crearBackend();
+  const h = b.libro.insertSheet("Publicaciones");
+  h.appendRow(["id", "familiarId", "tipo", "titulo", "descripcion", "ciudad", "pais", "driveUrl", "fileId", "fecha", "zonaHoraria", "recorte"]);
+  h.appendRow(["viejo", "jairo", "foto", "", "", "", "", "", "", "2026-12-31T00:00:00.000Z", "", '{"m":"..."}']);
+  const p = b.pedir("leer").posts[0];
+  assert.deepEqual([p.con, "recorte" in p], ["", false]);
+});
+
+const APARATO = (n) => `https://fcm.googleapis.com/fcm/send/${n}`;
+function conAparatos(...personas) {
+  const b = crearBackend();
+  personas.forEach((f) => assert.equal(b.pedir("suscribir", { familiarId: f, endpoint: APARATO(f) }).ok, true));
+  const avisados = () => b.push.enviados.splice(0).map((p) => p.url.split("/").pop()).sort();
+  return { b, avisados };
+}
+
+test("los avisos llegan a quien corresponde", () => {
+  const { b, avisados } = conAparatos("karen", "paola", "mauri", "misa");
+  const { id } = b.pedir("publicar", { familiarId: "karen", descripcion: "x", con: "paola" }).posts[0];
+  assert.deepEqual(avisados(), ["paola"]);
+  const reaccionar = () => b.pedir("reaccionar", { familiarId: "mauri", postId: id, emoji: "❤️" });
+  reaccionar();
+  assert.deepEqual(avisados(), ["karen", "paola"]);
+  reaccionar(); // la saca: no hay nada que avisar
+  assert.deepEqual(avisados(), []);
+  b.pedir("comentar", { familiarId: "mauri", postId: id, texto: "a" });
+  assert.deepEqual(avisados(), ["karen", "paola"]);
+  b.pedir("comentar", { familiarId: "karen", postId: id, texto: "b" }); // mauri está en la charla
+  assert.deepEqual(avisados(), ["mauri", "paola"]);
+});
+
+test("la firma de los avisos es válida para un verificador independiente", () => {
+  const { b } = conAparatos("karen");
+  const { id } = b.pedir("publicar", { familiarId: "karen", descripcion: "x" }).posts[0];
+  for (let i = 0; i < 20; i++) b.pedir("comentar", { familiarId: "mauri", postId: id, texto: "a" });
+  const { clavePush } = b.pedir("leer");
+  const punto = Buffer.from(clavePush, "base64url");
+  assert.equal(punto.length, 65);
+  const key = require("node:crypto").createPublicKey({ format: "jwk", key: {
+    kty: "EC", crv: "P-256", x: punto.subarray(1, 33).toString("base64url"), y: punto.subarray(33).toString("base64url")
+  } });
+  assert.equal(b.push.enviados.length, 20);
+  b.push.enviados.forEach((p) => {
+    const [, t, k] = p.headers.Authorization.match(/^vapid t=([\w.-]+), k=([\w-]+)$/);
+    assert.equal(k, clavePush);
+    const [cabeza, datos, firma] = t.split(".");
+    assert.ok(require("node:crypto").verify("sha256", Buffer.from(`${cabeza}.${datos}`), { key, dsaEncoding: "ieee-p1363" }, Buffer.from(firma, "base64url")));
+    const j = JSON.parse(Buffer.from(datos, "base64url"));
+    assert.equal(j.aud, "https://fcm.googleapis.com");
+    assert.ok(j.exp > Date.now() / 1000 && j.exp < Date.now() / 1000 + 86400);
+  });
+});
+
+test("suscripciones: privadas, solo servicios conocidos, y las muertas se van", () => {
+  const { b } = conAparatos("karen");
+  assert.ok(!JSON.stringify(b.pedir("leer")).includes("fcm.googleapis"));
+  for (const endpoint of ["https://malo.com/x", "https://fcm.googleapis.com.malo.com/x", "http://fcm.googleapis.com/x", undefined]) {
+    assert.equal(b.pedir("suscribir", { familiarId: "karen", endpoint }).ok, false);
+  }
+  const quedan = () => b.hojas.Suscripciones.getDataRange().getValues().length - 1;
+  b.pedir("suscribir", { familiarId: "mauri", endpoint: APARATO("karen") }); // otra persona en el mismo aparato
+  assert.equal(quedan(), 1);
+  const { id } = b.pedir("publicar", { familiarId: "mauri", descripcion: "x" }).posts[0];
+  // Aunque fallen los avisos, el comentario se guarda.
+  b.push.codigo = "sin permiso";
+  console.error = () => {};
+  assert.equal(b.pedir("comentar", { familiarId: "karen", postId: id, texto: "a" }).comentarios.length, 1);
+  assert.equal(quedan(), 1);
+  b.push.codigo = 410;
+  assert.equal(b.pedir("comentar", { familiarId: "karen", postId: id, texto: "b" }).comentarios.length, 2);
+  assert.equal(quedan(), 0);
+});

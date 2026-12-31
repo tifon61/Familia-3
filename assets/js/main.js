@@ -8,6 +8,7 @@ const clima = {}; // por "lat,lon"
 
 function dibujar() {
   Marco.dibujar();
+  Collage.dibujar();
   dibujarCielos();
   dibujarYo();
   Mapa.dibujarPersonas(Datos.familiares);
@@ -54,6 +55,11 @@ function dibujarYo() {
   $("#con-lugar").hidden = !yo.comparte || !yo.ciudad;
   $("#con-lugar span").textContent = `Sellar desde ${yo.ciudad}`;
   $("#aviso-viaje").hidden = !Viaje.hayQueAvisar(yo);
+
+  // Solo se rehace si cambió la familia: si no, se perdería lo ya marcado.
+  const chips = Datos.familiares.filter((f) => f.id !== yo.id).map((f) =>
+    `<label><input type="checkbox" name="con" value="${Util.esc(f.id)}">${Util.avatar(f, "chico")}${Util.esc(f.nombre)}</label>`).join("");
+  if (chips !== dibujarYo.chips) $("#con-quien .chips").innerHTML = dibujarYo.chips = chips;
 }
 
 function configurarEstado() {
@@ -269,6 +275,13 @@ function configurarPublicar() {
     vista.prepend(media);
     vista.hidden = false;
   };
+  const etiquetados = () => [...form.querySelectorAll("[name=con]:checked")].map((c) => c.value);
+  const contarEtiquetados = () => {
+    const nombres = etiquetados().map((id) => Datos.persona(id).nombre);
+    $("#con-quien summary").textContent = nombres.length ? Muro.unir(["Publicás", ...nombres]) : "Etiquetar a alguien";
+  };
+  $("#con-quien").onchange = contarEtiquetados;
+
   form.archivo.onchange = () => elegir(form.archivo.files[0]);
   $("#btn-quitar").onclick = limpiarArchivo;
   configurarCamara(elegir);
@@ -280,7 +293,7 @@ function configurarPublicar() {
 
     const ok = await Util.conEspera(form.querySelector("[type=submit]"), archivo ? "Subiendo..." : "Publicando...", async () => {
       const yo = Datos.yo();
-      const datos = { descripcion };
+      const datos = { descripcion, con: etiquetados().join(",") };
       if (form.conLugar.checked && !$("#con-lugar").hidden) {
         datos.ubicacion = { ciudad: yo.ciudad, pais: yo.pais, lat: yo.lat, lon: yo.lon, zonaHoraria: yo.zonaHoraria };
       }
@@ -292,6 +305,9 @@ function configurarPublicar() {
     });
     if (!ok) return;
     form.descripcion.value = "";
+    form.querySelectorAll("[name=con]").forEach((c) => (c.checked = false));
+    contarEtiquetados();
+    $("#con-quien").open = false;
     limpiarArchivo();
     Util.avisar("Publicado.");
   };
@@ -411,6 +427,7 @@ $("#btn-mejor").onclick = () => {
 };
 Mapa.iniciar();
 Muro.escuchar($("#feed"));
+Collage.escuchar();
 configurarEstado();
 configurarUbicacion();
 configurarPublicar();

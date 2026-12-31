@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <!-- El "?v=9" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
-       algo en assets/css o assets/js, subir el número en index.html y perfil.html. -->
+  <!-- El "?v=10" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
+       algo en assets/css o assets/js, subir el número en los cuatro HTML y en sw.js. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#16305c">
   <title>Familia Sedienta</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/img/icono-192.png?v=9">
-  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=9">
+  <link rel="icon" href="assets/img/icono-192.png?v=10">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=10">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/css/styles.css?v=9">
+  <link rel="stylesheet" href="assets/css/styles.css?v=10">
 </head>
 <body class="sin-sesion" data-pagina="muro" data-vista="muro">
 
@@ -24,6 +24,8 @@
 
     <main>
       <div class="columna-muro">
+        <section id="hoy" aria-label="Lo de hoy" hidden></section>
+
         <p id="aviso-viaje" class="aviso" hidden>Tu aparato está en otro horario que tu ciudad guardada. ¿Estás de viaje? <button class="enlace" data-accion="actualizar">Actualizar ubicación</button> <button class="enlace" data-accion="dejar">Dejar como está</button></p>
 
         <div class="yo">
@@ -34,6 +36,11 @@
         <form id="form-publicar" class="tarjeta">
           <textarea name="descripcion" rows="3" maxlength="3000" placeholder="Contale algo a la familia" aria-label="Tu publicación"></textarea>
           <div id="vista-previa" hidden><button type="button" class="enlace" id="btn-quitar">Quitar</button></div>
+          <details id="con-quien">
+            <summary>Etiquetar a alguien</summary>
+            <p class="nota">Sale con el nombre de todos y aparece en el perfil de cada uno.</p>
+            <div class="chips"></div>
+          </details>
           <div class="acciones">
             <button type="button" id="btn-camara">Sacar foto</button>
             <input type="file" id="camara-celular" accept="image/*" capture="environment" hidden>
@@ -114,18 +121,21 @@
     </form>
   </dialog>
 
-  <script src="assets/js/config.js?v=9"></script>
+  <script src="assets/js/config.js?v=10"></script>
   <script src="assets/vendor/leaflet/leaflet.js"></script>
   <script src="assets/vendor/luxon.min.js"></script>
-  <script src="assets/js/util.js?v=9"></script>
-  <script src="assets/js/marco.js?v=9"></script>
-  <script src="assets/js/reloj.js?v=9"></script>
-  <script src="assets/js/api.js?v=9"></script>
-  <script src="assets/js/sesion.js?v=9"></script>
-  <script src="assets/js/datos.js?v=9"></script>
-  <script src="assets/js/fondo.js?v=9"></script>
-  <script src="assets/js/muro.js?v=9"></script>
-  <script src="assets/js/mapa.js?v=9"></script>
-  <script src="assets/js/main.js?v=9"></script>
+  <script src="assets/js/util.js?v=10"></script>
+  <script src="assets/js/marco.js?v=10"></script>
+  <script src="assets/js/reloj.js?v=10"></script>
+  <script src="assets/js/api.js?v=10"></script>
+  <script src="assets/js/sesion.js?v=10"></script>
+  <script src="assets/js/datos.js?v=10"></script>
+  <script src="assets/js/fondo.js?v=10"></script>
+  <script src="assets/js/novedades.js?v=10"></script>
+  <script src="assets/js/avisos.js?v=10"></script>
+  <script src="assets/js/muro.js?v=10"></script>
+  <script src="assets/js/collage.js?v=10"></script>
+  <script src="assets/js/mapa.js?v=10"></script>
+  <script src="assets/js/main.js?v=10"></script>
 </body>
 </html>

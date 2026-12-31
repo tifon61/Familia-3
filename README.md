@@ -40,6 +40,9 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 | `assets/js/reloj.js` | Zonas horarias y posición del Sol |
 | `assets/js/mapa.js` | Mapa con la sombra de la noche |
 | `assets/js/marco.js` | Lo que se repite en todas las páginas: entrada, menú, visor de fotos |
+| `assets/js/novedades.js` | Calcula qué pasó que te interese (reacciones, comentarios, etiquetas) |
+| `assets/js/avisos.js`, `sw.js` | La campanita, y los avisos con la app cerrada |
+| `assets/js/collage.js` | En el celular, el collage con lo del día |
 | `assets/js/fondo.js` | El collage de fondo con las últimas fotos |
 | `assets/js/bitacora.js` | Arma los viajes de cada uno a partir de lo que ya hizo en la app |
 | `assets/js/main.js`, `perfil.js`, `resenas.js`, `viajes.js` | Lo propio de cada página |
@@ -51,6 +54,7 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 - **Flujo en una dirección**: `datos.js`, la misma idea que usa React.
 - **Interfaz optimista**: `Muro.reaccionar`, pintar primero y confirmar después.
 - **Concurrencia**: `conTurno` en `Code.gs`, qué pasa si dos escriben a la vez.
+- **Criptografía**: `Curva` en `Code.gs`, cómo se firma un mensaje sin revelar la clave.
 - **Un poco de astronomía**: `Sol` en `reloj.js`.
 
 ## La casa nueva (`casa/`)
@@ -67,7 +71,7 @@ Los pasos (planilla, script y GitHub Pages) están en [`SETUP.md`](SETUP.md).
 
 ## Ideas para seguir
 
-- Avisos cuando alguien publica (email desde Apps Script es lo más fácil).
+- Avisar también cuando alguien publica algo nuevo.
 - Varias fotos por publicación y álbumes por viaje.
 - Cumpleaños.
 - Una cuenta por persona.

@@ -43,16 +43,19 @@ const Muro = {
   html(p) {
     const autor = Datos.persona(p.familiarId);
     const yo = Sesion.actual.familiarId;
+    const autores = Novedades.autores(p).map(Datos.persona);
     const comentarios = Datos.comentarios.filter((c) => c.postId === p.id);
     const tiempo = (fecha) => `<time data-hace datetime="${Util.esc(fecha)}"></time>`;
 
     return `
       <header>
-        <a class="autor" href="perfil.html?id=${encodeURIComponent(autor.id)}">
-          ${Util.avatar(autor)}<strong>${Util.esc(autor.nombre)}</strong>
-        </a>
+        <div class="autor">
+          <span class="caras">${autores.slice(0, 4).map((f) => Util.avatar(f)).join("")}</span>
+          <span>${Muro.unir(autores.map((f) => `<a href="perfil.html?id=${encodeURIComponent(f.id)}">${Util.esc(f.nombre)}</a>`))}</span>
+        </div>
         ${tiempo(p.fecha)}
         ${p.familiarId === yo && !Api.backendViejo ? `<button class="enlace" data-accion="borrar">Borrar</button>` : ""}
+        ${p.familiarId !== yo && Novedades.autores(p).includes(yo) ? `<button class="enlace" data-accion="quitarme">Quitarme</button>` : ""}
       </header>
       ${Muro.sello(p)}
       ${p.titulo ? `<p class="texto"><strong>${Util.esc(p.titulo)}</strong></p>` : ""}
@@ -70,6 +73,15 @@ const Muro = {
           <button>Enviar</button>
         </form>`}`;
   },
+
+  // ["Karen", "Paola", "Misa"] → "Karen con Paola y Misa"
+  unir([primero, ...resto]) {
+    if (!resto.length) return primero;
+    const ultimo = resto.pop();
+    return `${primero} con ${resto.length ? `${resto.join(", ")} y ` : ""}${ultimo}`;
+  },
+
+  nombres: (p) => Muro.unir(Novedades.autores(p).map((id) => Datos.persona(id).nombre)),
 
   media(p, autor) {
     if (p.tipo === "video" && p.fileId) {
@@ -127,6 +139,9 @@ const Muro = {
       if (boton.dataset.accion === "reaccionar") Muro.reaccionar(postId, boton.dataset.emoji);
       if (boton.dataset.accion === "borrar" && confirm("¿Borrar esta publicación para todos?")) {
         await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarPublicacion", { postId }));
+      }
+      if (boton.dataset.accion === "quitarme" && confirm("¿Sacarte de esta publicación? Va a dejar de aparecer en tu perfil.")) {
+        await Util.conEspera(boton, "Un momento...", () => Datos.enviar("quitarme", { postId }));
       }
       if (boton.dataset.accion === "borrar-comentario" && confirm("¿Borrar este comentario?")) {
         await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarComentario", { comentarioId: boton.dataset.comentario }));

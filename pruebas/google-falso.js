@@ -31,18 +31,41 @@ function crearHoja() {
 function crearBackend({ clave = "prueba" } = {}) {
   const hojas = {};
   const archivos = {};
+  const propiedades = clave ? { CLAVE_FAMILIA: clave } : {};
+  const push = { enviados: [], codigo: 201 }; // los avisos que "salieron"
+  // Como Google: los bytes van de -128 a 127, y uno fuera de rango es un error.
+  const conSigno = (buf) => [...new Int8Array(buf)];
+  const sinSigno = (bytes) => {
+    if (bytes.some((n) => n < -128 || n > 127)) throw new Error("Byte fuera de rango");
+    return Buffer.from(bytes);
+  };
   const libro = {
     getSheetByName: (n) => hojas[n] || null,
     insertSheet: (n) => (hojas[n] = crearHoja())
   };
   const contexto = vm.createContext({
     SpreadsheetApp: { getActiveSpreadsheet: () => libro, flush() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => clave }) },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: (k) => propiedades[k] ?? null,
+      setProperty: (k, v) => (propiedades[k] = v)
+    }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    console,
+    UrlFetchApp: {
+      fetchAll: (pedidos) => pedidos.map((p) => {
+        push.enviados.push(p);
+        if (push.codigo === "sin permiso") throw new Error("No tenés permiso para llamar a UrlFetchApp");
+        return { getResponseCode: () => push.codigo };
+      })
+    },
     Utilities: {
+      DigestAlgorithm: { SHA_256: "sha256" },
+      computeDigest: (a, t) => conSigno(crypto.createHash(a).update(t).digest()),
+      computeHmacSha256Signature: (t, k) => conSigno(crypto.createHmac("sha256", k).update(t).digest()),
+      base64EncodeWebSafe: (bytes) => sinSigno(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"),
       getUuid: () => crypto.randomUUID(),
       base64Decode: (t) => Buffer.from(t, "base64"),
-      newBlob: (bytes, tipo, nombre) => ({ bytes, tipo, nombre })
+      newBlob: (bytes, tipo, nombre) => ({ bytes, tipo, nombre, getBytes: () => conSigno(Buffer.from(bytes)) })
     },
     DriveApp: {
       Access: {}, Permission: {},
@@ -64,7 +87,7 @@ function crearBackend({ clave = "prueba" } = {}) {
   vm.runInContext(codigo, contexto);
 
   return {
-    hojas, archivos, libro,
+    hojas, archivos, libro, push,
     post: (texto) => contexto.doPost({ postData: { contents: texto } }).texto,
     get: () => contexto.doGet().texto,
     pedir(accion, datos = {}) {
