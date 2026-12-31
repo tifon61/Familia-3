@@ -17,7 +17,8 @@ const Novedades = {
     let fotos = 0;
     try { fotos = p.fotos ? JSON.parse(p.fotos).length + 1 : 0; } catch { /* se dice "una foto" */ }
     const que = p.tipo === "video" ? "publicó un video" : fotos > 1 ? `publicó ${fotos} fotos`
-      : p.tipo === "foto" ? "publicó una foto" : p.cancion && !p.descripcion ? "compartió una canción" : "publicó";
+      : p.tipo === "foto" ? "publicó una foto" : p.cancion && !p.descripcion ? "compartió una canción"
+      : p.explicacion && !p.descripcion ? "compartió algo para aprender" : "publicó";
     return p.descripcion ? `${que}: “${Novedades.cita(p.descripcion)}”` : que;
   },
 

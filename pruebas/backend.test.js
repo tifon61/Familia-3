@@ -308,3 +308,13 @@ test("comentar con sticker, GIF o una imagen ya usada", () => {
   b.pedir("borrarPublicacion", { familiarId: "karen", postId });
   assert.equal(quedan(), 0);
 });
+
+test("explicaciones: se guardan, y solo con enlaces de Wikipedia", () => {
+  const b = crearBackend();
+  const e = { titulo: "Smoothie", texto: "Bebida de frutas.", link: "https://es.wikipedia.org/wiki/Smoothie", imagen: "https://upload.wikimedia.org/a.jpg" };
+  const publicar = (explicacion) => b.pedir("publicar", { familiarId: "karen", descripcion: "smutie 8", explicacion }).posts.at(-1).explicacion;
+  assert.deepEqual(JSON.parse(publicar({ ...e, otra: "x" })), e);
+  assert.equal(JSON.parse(publicar({ ...e, imagen: "https://malo.com/a.jpg" })).imagen, "");
+  for (const mal of [{ link: "javascript:alert(1)" }, { link: "https://es.wikipedia.org.malo.com/x" }, { titulo: " " }]) assert.equal(publicar({ ...e, ...mal }), "");
+  assert.equal(publicar(undefined), "");
+});

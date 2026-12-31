@@ -31,7 +31,8 @@ const HOJAS = {
     "recorte", // ya no se usa, pero la columna puede existir: no reutilizar
     "con",     // con quiénes se publicó: "karen,paola"
     "cancion", // JSON: { nombre, artista, tapa, audio, link }
-    "fotos"    // JSON: de la segunda foto en adelante, [{ driveUrl, fileId }]
+    "fotos",   // JSON: de la segunda foto en adelante, [{ driveUrl, fileId }]
+    "explicacion" // JSON: { titulo, texto, link, imagen }, de Wikipedia
   ],
   Ubicaciones: [
     "familiarId", "ciudad", "pais", "lat", "lon", "zonaHoraria", "actualizadoEn", "compartir"
@@ -126,6 +127,7 @@ function leerTodo() {
     clavePush: clavePublicaPush(),
     variasFotos: true,
     pegatinas: true,
+    explicaciones: true,
     musica: true, // le avisa al sitio que este script ya guarda canciones
     // Quien dejó de compartir solo expone su zona horaria (para el reloj).
     ubicaciones: obtenerFilas("Ubicaciones").map(function (u) {
@@ -155,7 +157,8 @@ function leerTodo() {
 function accionPublicar(b) {
   const texto = recortar(b.descripcion, 3000);
   const cancion = validarCancion(b.cancion);
-  if (!texto && !b.fileBase64 && !cancion) throw new Error("La publicación está vacía");
+  const explicacion = validarExplicacion(b.explicacion);
+  if (!texto && !b.fileBase64 && !cancion && !explicacion) throw new Error("La publicación está vacía");
 
   const extras = Array.isArray(b.masFotos) ? b.masFotos : [];
   if (extras.length >= MAXIMO_FOTOS) throw new Error("Entran hasta " + MAXIMO_FOTOS + " fotos por publicación");
@@ -190,10 +193,23 @@ function accionPublicar(b) {
       zonaHoraria: recortar(u.zonaHoraria, 60),
       con: con.join(","),
       cancion: cancion,
-      fotos: otras.length ? JSON.stringify(otras) : ""
+      fotos: otras.length ? JSON.stringify(otras) : "",
+      explicacion: explicacion
     });
   });
   avisarA(con, b.familiarId, true);
+}
+
+// Solo enlaces e imágenes de Wikipedia, por lo mismo que en las canciones.
+function validarExplicacion(e) {
+  if (!e || typeof e !== "object" || !recortar(e.titulo, 200) || !recortar(e.texto, 700)) return "";
+  if (!/^https:\/\/es\.wikipedia\.org\/[^\s"<>]+$/.test(e.link || "")) return "";
+  return JSON.stringify({
+    titulo: recortar(e.titulo, 200),
+    texto: recortar(e.texto, 700),
+    link: recortar(e.link, 500),
+    imagen: /^https:\/\/upload\.wikimedia\.org\/[^\s"<>]+$/.test(e.imagen || "") ? recortar(e.imagen, 500) : ""
+  });
 }
 
 // Solo direcciones de Apple: lo que se guarda acá lo abren todos los demás.

@@ -70,7 +70,7 @@ input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; }
 .error-form:empty { display: none; }
 .aviso { background: #fff4d6; border: 1px solid #e4c878; border-radius: var(--radio); padding: 10px 14px; }
 #aviso-viejo { display: none; margin-bottom: 16px; }
-:is(.backend-viejo, .sin-resenas, .sin-etiquetas, .sin-musica, .sin-varias, .sin-pegatinas) #aviso-viejo { display: block; }
+:is(.backend-viejo, .sin-resenas, .sin-etiquetas, .sin-musica, .sin-varias, .sin-pegatinas, .sin-explicaciones) #aviso-viejo { display: block; }
 .backend-viejo #btn-estado { display: none; }
 
 .avatar {
@@ -190,6 +190,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 .cancion i::before { content: ""; width: 20px; height: 22px; background: #fff; clip-path: polygon(10% 0, 100% 50%, 10% 100%); }
 .cancion .sonando i::before { clip-path: polygon(0 0, 35% 0, 35% 100%, 0 100%, 0 0, 65% 0, 100% 0, 100% 100%, 65% 100%, 65% 0); }
 #canciones { display: grid; gap: 8px; max-height: 45vh; overflow-y: auto; }
+
+/* ---------- Explicaciones ---------- */
+.sin-explicaciones #btn-explicar, #explicacion-elegida:empty { display: none; }
+.explicacion { display: flex; gap: 12px; clear: both; padding: 12px; border-left: 4px solid var(--azul); border-radius: 4px; background: var(--fondo); }
+.explicacion > img { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: 6px; background: #fff; }
+.explicacion > div { min-width: 0; overflow-wrap: anywhere; }
+.explicacion p { font-size: .9375rem; }
+.explicacion a, .explicacion .enlace { display: block; width: fit-content; padding: 2px 0; font-size: .875rem; }
+#explicaciones { display: grid; gap: 10px; max-height: 55vh; overflow-y: auto; }
+#explicaciones:empty { display: none; }
 
 /* ---------- Lo de hoy (solo celular) ---------- */
 #hoy { display: none; gap: 12px; }

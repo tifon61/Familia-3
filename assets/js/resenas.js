@@ -84,6 +84,7 @@ function html(g) {
         </div>`;
       }).join("")}
       ${falta ? `<button data-accion="opinar">Opinar yo también</button>` : ""}
+      <button class="enlace" data-accion="que-es">¿Qué es?</button>
     </article>`;
 }
 
@@ -175,6 +176,10 @@ cont.addEventListener("click", async (e) => {
   const boton = e.target.closest("[data-accion]");
   if (!boton) return;
   const accion = boton.dataset.accion;
+  if (accion === "que-es") {
+    const g = agrupar(Datos.resenas).find((x) => x.clave === boton.closest(".resena").dataset.clave);
+    return Explicar.abrir(g.titulo);
+  }
   if (accion === "opinar") {
     // Se copian los datos del original para que las dos queden juntas.
     const g = agrupar(Datos.resenas).find((x) => x.clave === boton.closest(".resena").dataset.clave);
