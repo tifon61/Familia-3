@@ -16,7 +16,9 @@ const Datos = {
 
   async iniciar(alCambiar) {
     Datos.alCambiar = alCambiar;
-    Datos.semilla = await (await fetch("data/familiares.json")).json();
+    // "no-cache": preguntar siempre si la lista cambió, así quien se suma a la
+    // familia aparece enseguida. Si no cambió, no se vuelve a bajar.
+    Datos.semilla = await (await fetch("data/familiares.json", { cache: "no-cache" })).json();
 
     if (!Sesion.cargar() || !Datos.semilla.some((f) => f.id === Sesion.actual.familiarId)) {
       Datos.aplicar(await Sesion.entrar(Datos.semilla));
