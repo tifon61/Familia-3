@@ -102,7 +102,18 @@ input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; }
 #fondo .nueva { animation: aparecer .9s ease-out; }
 @keyframes aparecer { from { opacity: 0; transform: scale(.8); } }
 @media (prefers-reduced-motion: reduce) { #fondo .nueva { animation: none; } }
-.sin-sesion #fondo { display: none; }
+.sin-sesion :is(#fondo, #figuritas) { display: none; }
+
+/* Personas recortadas, con el borde blanco de las figuritas. El borde es una
+   sombra sin difuminar, corrida hacia los cuatro lados. */
+#figuritas { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#figuritas .lugar { position: absolute; translate: 0 -50%; display: grid; justify-items: center; }
+.figurita {
+  width: 100%;
+  filter: drop-shadow(3px 0 #fff) drop-shadow(-3px 0 #fff) drop-shadow(0 3px #fff) drop-shadow(0 -3px #fff) drop-shadow(0 4px 8px #0006);
+}
+.figurita > div { position: relative; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.figurita img { position: absolute; max-width: none; }
 
 /* Detrás del contenido va un velo: las fotos se ven limpias a los costados y
    apenas en el medio, donde hay que leer. */
@@ -163,6 +174,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; al
 /* ---------- Publicar ---------- */
 #form-publicar input[type=checkbox] { accent-color: var(--azul); width: 18px; height: 18px; vertical-align: -3px; }
 #vista-previa img, #vista-previa video { display: block; max-height: 260px; border-radius: 6px; }
+
+#opcion-figurita { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+#opcion-figurita .figurita { width: 90px; }
+/* Sobre blanco, el borde blanco no se vería. */
+#opcion-figurita > div { padding: 10px; border-radius: 6px; background: #b9cbe2; }
 
 /* ---------- Postales ---------- */
 .postal {

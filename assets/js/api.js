@@ -30,7 +30,7 @@ const Api = {
       throw err;
     }
     // El script nuevo devuelve siempre todo actualizado; el viejo, no.
-    if (!resp.posts) return Api.leerViejo();
+    if (!resp.posts) return accion === "traerFoto" ? resp : Api.leerViejo();
     Api.backendViejo = false;
     return resp;
   },

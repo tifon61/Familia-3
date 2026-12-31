@@ -11,7 +11,8 @@ const RAIZ = path.join(__dirname, "..");
 const PUERTO = process.env.PUERTO || 8000;
 const TIPOS = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css",
-  ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png"
+  ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png",
+  ".mjs": "text/javascript", ".wasm": "application/wasm", ".tflite": "application/octet-stream"
 };
 
 const b = crearBackend({ clave: process.env.CLAVE || null });

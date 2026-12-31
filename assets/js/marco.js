@@ -18,6 +18,7 @@ const Marco = {
 
     document.body.insertAdjacentHTML("afterbegin", `
       <div id="fondo" aria-hidden="true"></div>
+      <div id="figuritas" aria-hidden="true"></div>
       <section id="entrada">
         <form>
           <h1>Familia Sedienta</h1>
@@ -72,7 +73,7 @@ const Marco = {
     Fondo.dibujar();
     const yo = Datos.yo();
     document.body.classList.toggle("backend-viejo", Api.backendViejo);
-    document.body.classList.toggle("sin-resenas", !Datos.conResenas);
+    document.body.classList.toggle("sin-resenas", !Datos.conResenas || !Datos.conRecortes);
     const perfil = document.getElementById("mi-perfil");
     perfil.innerHTML = `${Util.avatar(yo)}<span>${Util.esc(yo.nombre)}</span>`;
     perfil.href = `perfil.html?id=${encodeURIComponent(yo.id)}`;
