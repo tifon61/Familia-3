@@ -10,13 +10,14 @@ const Datos = {
   comentarios: [],
   resenas: [],
   estadias: [],
-  conRecortes: false, // lo mismo para las figuritas del fondo
   conResenas: false, // false si el script de Google es anterior a las reseñas
   alCambiar() {},
 
   async iniciar(alCambiar) {
     Datos.alCambiar = alCambiar;
-    Datos.semilla = await (await fetch("data/familiares.json")).json();
+    // "no-cache": preguntar siempre si la lista cambió, así quien se suma a la
+    // familia aparece enseguida. Si no cambió, no se vuelve a bajar.
+    Datos.semilla = await (await fetch("data/familiares.json", { cache: "no-cache" })).json();
 
     if (!Sesion.cargar() || !Datos.semilla.some((f) => f.id === Sesion.actual.familiarId)) {
       Datos.aplicar(await Sesion.entrar(Datos.semilla));
@@ -27,8 +28,6 @@ const Datos = {
       if (previo) Datos.aplicar(JSON.parse(previo));
       await Datos.actualizar();
     }
-
-    setTimeout(Recorte.ponerseAlDia, 4000); // sin competir con la carga inicial
 
     // Novedades cada minuto y medio, solo con la pestaña a la vista.
     setInterval(() => document.hidden || Datos.actualizar(true), 90000);
@@ -84,7 +83,6 @@ const Datos = {
     Datos.resenas = r.resenas || [];
     Datos.estadias = r.estadias || [];
     Datos.conResenas = Boolean(r.resenas);
-    Datos.conRecortes = Boolean(r.recortes);
     if (r.posts) {
       try { localStorage.setItem(Datos.CACHE, JSON.stringify(r)); } catch { /* sin lugar: no importa */ }
     }

@@ -250,15 +250,11 @@ const Viaje = {
 function configurarPublicar() {
   const form = $("#form-publicar");
   const vista = $("#vista-previa");
-  const opcion = $("#opcion-figurita");
-  let recorte = null; // promesa con la figurita de la foto elegida
   let archivo = null; // venga de la cámara o de los archivos, se trata igual
   const limpiarArchivo = () => {
     archivo = null;
     form.archivo.value = "";
-    recorte = null;
-    opcion.hidden = true;
-    vista.querySelectorAll(":scope > :is(img, video)").forEach((m) => { URL.revokeObjectURL(m.src); m.remove(); });
+    vista.querySelectorAll("img, video").forEach((m) => { URL.revokeObjectURL(m.src); m.remove(); });
     vista.hidden = true;
   };
 
@@ -272,19 +268,7 @@ function configurarPublicar() {
     else media.alt = "Foto elegida";
     vista.prepend(media);
     vista.hidden = false;
-    if (media.tagName === "IMG" && Datos.conRecortes) probarFigurita(nuevo, media.src);
   };
-  // Se va recortando mientras la persona escribe, para no hacerla esperar.
-  const probarFigurita = async (foto, src) => {
-    const pedido = Recorte.hacer(foto).catch(() => "");
-    recorte = pedido;
-    const texto = await pedido;
-    if (recorte !== pedido || !texto.startsWith("{")) return; // eligió otra, o no hay a quién recortar
-    opcion.firstElementChild.innerHTML = Recorte.html(texto, src);
-    form.figurita.checked = true;
-    opcion.hidden = false;
-  };
-
   form.archivo.onchange = () => elegir(form.archivo.files[0]);
   $("#btn-quitar").onclick = limpiarArchivo;
   configurarCamara(elegir);
@@ -303,11 +287,6 @@ function configurarPublicar() {
       if (archivo) {
         const listo = await Api.prepararArchivo(archivo);
         Object.assign(datos, { fileBase64: listo.base64, fileName: listo.nombre, mimeType: listo.tipo });
-        if (recorte) {
-          // Si el recorte se demora, se publica igual y se hace después.
-          const texto = await Promise.race([recorte, new Promise((r) => setTimeout(r, 6000, ""))]);
-          datos.recorte = opcion.hidden || form.figurita.checked ? texto : "no";
-        }
       }
       return Datos.enviar("publicar", datos);
     });
