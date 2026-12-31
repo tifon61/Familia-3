@@ -42,6 +42,11 @@ const Util = {
     return [x.ciudad, x.pais].filter(Boolean).join(", ");
   },
 
+  estrellas(n) {
+    n = Math.max(0, Math.min(5, Math.round(n) || 0));
+    return `<span class="estrellas" role="img" aria-label="${n} de 5 estrellas">${"★".repeat(n)}<i>${"★".repeat(5 - n)}</i></span>`;
+  },
+
   // Aviso que aparece abajo unos segundos.
   avisar(texto, esError = false) {
     const caja = document.getElementById("avisos");

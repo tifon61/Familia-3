@@ -78,3 +78,62 @@ test("no acepta archivos que no sean fotos o videos, ni acciones raras", () => {
   assert.equal(b.pedir("publicar", { familiarId: "karen", ...FOTO, mimeType: "text/html" }).ok, false);
   assert.equal(b.pedir("constructor", { familiarId: "karen" }).ok, false);
 });
+
+test("reseñas: crear, corregir sin perder la foto y borrar", () => {
+  const b = crearBackend();
+  const resena = { tipo: "libro", titulo: "1984", puntaje: 5 };
+  for (const mala of [{ puntaje: 6 }, { puntaje: 0 }, { tipo: "auto" }, { titulo: " " }]) {
+    assert.equal(b.pedir("resenar", { familiarId: "karen", resena: { ...resena, ...mala } }).ok, false);
+  }
+  const { id, fileId, titulo } = b.pedir("resenar", { familiarId: "karen", resena, ...FOTO }).resenas[0];
+  assert.strictEqual(titulo, "1984");
+  const cambio = { ...resena, puntaje: 3 };
+  assert.equal(b.pedir("resenar", { familiarId: "mauri", id, resena: cambio }).ok, false);
+  const r = b.pedir("resenar", { familiarId: "karen", id, resena: cambio });
+  assert.deepEqual(r.resenas.map((x) => [x.id, x.puntaje, x.fileId]), [[id, 3, fileId]]);
+  assert.equal(b.pedir("borrarResena", { familiarId: "karen", id }).resenas.length, 0);
+  assert.equal(Object.keys(b.archivos).length, 0);
+});
+
+const ciudad = (ciudad, pais = "X") => ({ ubicacion: { ciudad, pais, lat: 1, lon: 1, zonaHoraria: "UTC" }, familiarId: "karen" });
+// Simula que la última parada empezó hace mucho.
+const envejecer = (b) => {
+  const h = b.hojas.Estadias.getDataRange().getValues();
+  h.forEach((f, i) => i && b.hojas.Estadias.getRange(i + 1, 7, 1, 1).setValues([[`2026-01-0${i}T00:00:00.000Z`]]));
+};
+
+test("la bitácora se anota sola, sin repetir ni contar correcciones", () => {
+  const b = crearBackend();
+  b.pedir("ubicacion", ciudad("Roma"));
+  assert.equal(b.pedir("ubicacion", ciudad("Roma")).estadias.length, 1);
+  assert.deepEqual(b.pedir("ubicacion", ciudad("Milán")).estadias.map((e) => e.ciudad), ["Milán"]);
+  envejecer(b);
+  assert.deepEqual(b.pedir("ubicacion", ciudad("París")).estadias.map((e) => e.ciudad), ["Milán", "París"]);
+});
+
+test("dejar de compartir también saca la parada actual de la bitácora", () => {
+  const b = crearBackend();
+  b.pedir("ubicacion", ciudad("Milán"));
+  envejecer(b);
+  b.pedir("ubicacion", ciudad("París"));
+  const r = b.pedir("ocultarUbicacion", { familiarId: "karen", zonaHoraria: "UTC" });
+  assert.deepEqual(r.estadias.map((e) => e.ciudad), ["Milán"]);
+});
+
+test("quien ya tenía ubicación arranca la bitácora desde ahí", () => {
+  const b = crearBackend();
+  const h = b.libro.insertSheet("Ubicaciones");
+  h.appendRow(["familiarId", "ciudad", "pais", "lat", "lon", "zonaHoraria", "actualizadoEn"]);
+  h.appendRow(["karen", "Gold Coast", "Australia", -28.01, 153.4, "Australia/Brisbane", "2026-09-17T00:00:00.000Z"]);
+  assert.deepEqual(b.pedir("ubicacion", ciudad("Sídney")).estadias.map((e) => e.ciudad), ["Gold Coast", "Sídney"]);
+});
+
+test("viajes a mano: valida fechas y solo los borra su dueño", () => {
+  const b = crearBackend();
+  const estadia = { ciudad: "Lima", desde: "2019-05-01", hasta: "2019-05-10" };
+  assert.equal(b.pedir("agregarEstadia", { familiarId: "karen", estadia: { ...estadia, hasta: "2019-04-01" } }).ok, false);
+  const [{ id, desde }] = b.pedir("agregarEstadia", { familiarId: "karen", estadia }).estadias;
+  assert.equal(desde, "2019-05-01");
+  assert.equal(b.pedir("borrarEstadias", { familiarId: "mauri", ids: [id] }).ok, false);
+  assert.equal(b.pedir("borrarEstadias", { familiarId: "karen", ids: [id] }).estadias.length, 0);
+});

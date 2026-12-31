@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- El "?v=4" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
+       algo en assets/css o assets/js, subir el número en index.html y perfil.html. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#16305c">
+  <title>Reseñas · Familia Sedienta</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/img/icono-192.png?v=4">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=4">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/css/styles.css?v=4">
+</head>
+<body class="sin-sesion" data-pagina="resenas">
+  <div id="app" class="media-ancha">
+    <div class="titulo-pagina">
+      <h1>Reseñas de la familia</h1>
+      <button id="btn-nueva" class="principal">Agregar reseña</button>
+    </div>
+    <div id="filtros" class="chips" role="group" aria-label="Qué mostrar"></div>
+    <div class="buscador">
+      <input type="search" id="buscar" placeholder="Buscar" aria-label="Buscar reseñas">
+      <select id="orden" aria-label="Ordenar">
+        <option value="fecha">Lo más nuevo</option>
+        <option value="puntaje">Mejor puntaje</option>
+      </select>
+    </div>
+    <div id="mapa-lugares" class="mapa-pagina" hidden></div>
+    <section id="lista" class="grilla" aria-label="Reseñas"></section>
+  </div>
+
+  <dialog id="dialogo-resena" aria-labelledby="t-resena">
+    <form>
+      <h2 id="t-resena">Nueva reseña</h2>
+      <div id="opciones-tipo" class="chips" role="radiogroup" aria-label="Qué es"></div>
+      <label><span id="rotulo-titulo"></span> <input name="titulo" maxlength="120" required autocomplete="off"></label>
+      <fieldset class="puntaje">
+        <legend>Puntaje</legend>
+        <label><input type="radio" name="puntaje" value="1" required aria-label="1 estrella">★</label>
+        <label><input type="radio" name="puntaje" value="2" aria-label="2 estrellas">★</label>
+        <label><input type="radio" name="puntaje" value="3" aria-label="3 estrellas">★</label>
+        <label><input type="radio" name="puntaje" value="4" aria-label="4 estrellas">★</label>
+        <label><input type="radio" name="puntaje" value="5" aria-label="5 estrellas">★</label>
+      </fieldset>
+      <label><span id="rotulo-detalle"></span> <input name="detalle" maxlength="120" autocomplete="off"></label>
+      <div id="campos-sitio">
+        <div class="dos">
+          <label>Ciudad <input name="ciudad" maxlength="80" autocomplete="off"></label>
+          <label>País <input name="pais" maxlength="80" autocomplete="off"></label>
+        </div>
+        <label>¿Cuándo fuiste? (opcional) <input type="date" name="fechaVisita"></label>
+        <p class="nota">Con la ciudad, también aparece en tu bitácora de viajes.</p>
+      </div>
+      <label>¿Qué te pareció? (opcional) <textarea name="texto" rows="3" maxlength="3000"></textarea></label>
+      <label><span id="rotulo-foto"></span> <input type="file" name="archivo" accept="image/*"></label>
+      <div class="acciones">
+        <button type="button" class="enlace" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/config.js?v=4"></script>
+  <script src="assets/vendor/leaflet/leaflet.js"></script>
+  <script src="assets/vendor/luxon.min.js"></script>
+  <script src="assets/js/util.js?v=4"></script>
+  <script src="assets/js/marco.js?v=4"></script>
+  <script src="assets/js/reloj.js?v=4"></script>
+  <script src="assets/js/api.js?v=4"></script>
+  <script src="assets/js/sesion.js?v=4"></script>
+  <script src="assets/js/datos.js?v=4"></script>
+  <script src="assets/js/mapa.js?v=4"></script>
+  <script src="assets/js/resenas.js?v=4"></script>
+</body>
+</html>

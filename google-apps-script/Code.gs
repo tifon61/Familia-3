@@ -9,6 +9,8 @@
 // - "Publicaciones": el muro (fotos, videos y notas).
 // - "Reacciones":    una por persona y publicación.
 // - "Comentarios":   los que quieras por publicación.
+// - "Resenas":       puntajes de lugares, películas, series, libros y comidas.
+// - "Estadias":      por dónde pasó cada uno (la bitácora de viajes).
 //
 // Todo entra por doPost como JSON: { accion, clave, familiarId, ... }.
 //
@@ -32,9 +34,16 @@ const HOJAS = {
   Perfiles: ["familiarId", "nombre", "avatar", "bio", "actualizadoEn"],
   Estados: ["familiarId", "emoji", "texto", "actualizadoEn"],
   Reacciones: ["postId", "familiarId", "emoji", "fecha"],
-  Comentarios: ["id", "postId", "familiarId", "texto", "fecha"]
+  Comentarios: ["id", "postId", "familiarId", "texto", "fecha"],
+  Resenas: [
+    "id", "familiarId", "tipo", "titulo", "detalle", "puntaje", "texto",
+    "ciudad", "pais", "lat", "lon", "fechaVisita", "driveUrl", "fileId", "fecha"
+  ],
+  // origen: "auto" (cambió su ubicación) o "manual" (la cargó en la bitácora).
+  Estadias: ["id", "familiarId", "ciudad", "pais", "lat", "lon", "desde", "hasta", "nota", "origen"]
 };
 
+const TIPOS_RESENA = ["lugar", "pelicula", "serie", "libro", "comida"];
 const EMOJIS_REACCION = ["❤️", "😂", "😮", "👏", "🥹"];
 
 // Qué función atiende cada acción. "leer" no hace nada: la respuesta de
@@ -49,7 +58,11 @@ const ACCIONES = {
   estado: accionEstado,
   reaccionar: accionReaccionar,
   comentar: accionComentar,
-  borrarComentario: accionBorrarComentario
+  borrarComentario: accionBorrarComentario,
+  resenar: accionResenar,
+  borrarResena: accionBorrarResena,
+  agregarEstadia: accionAgregarEstadia,
+  borrarEstadias: accionBorrarEstadias
 };
 
 // Abrir la URL en el navegador no muestra nada: el sitio siempre usa doPost.
@@ -108,7 +121,9 @@ function leerTodo() {
     perfiles: obtenerFilas("Perfiles"),
     estados: obtenerFilas("Estados"),
     reacciones: obtenerFilas("Reacciones"),
-    comentarios: obtenerFilas("Comentarios")
+    comentarios: obtenerFilas("Comentarios"),
+    resenas: obtenerFilas("Resenas"),
+    estadias: obtenerFilas("Estadias")
   };
 }
 
@@ -159,6 +174,7 @@ function accionUbicacion(b) {
   const u = b.ubicacion || {};
   if (!u.ciudad) throw new Error("Falta la ciudad");
   conTurno(function () {
+    anotarEnBitacora(b.familiarId, u);
     guardarPorFamiliar("Ubicaciones", b.familiarId, {
       ciudad: recortar(u.ciudad, 80),
       pais: recortar(u.pais, 80),
@@ -177,6 +193,10 @@ function accionOcultarUbicacion(b) {
       zonaHoraria: recortar(b.zonaHoraria, 60),
       compartir: "no"
     });
+    // La última parada automática es donde está ahora: si quedara en la
+    // bitácora, seguiría revelando lo que acaba de pedir que no se vea.
+    const ultima = ultimaParadaAutomatica(b.familiarId);
+    if (ultima) borrarFilas("Estadias", function (f) { return f.id === ultima.id; });
   });
 }
 
@@ -238,6 +258,117 @@ function accionBorrarComentario(b) {
   });
 }
 
+// Sin "id" crea una reseña; con "id" corrige una propia.
+function accionResenar(b) {
+  const r = b.resena || {};
+  const titulo = recortar(r.titulo, 120);
+  const puntaje = Number(r.puntaje);
+  if (TIPOS_RESENA.indexOf(r.tipo) === -1) throw new Error("Elegí qué estás reseñando");
+  if (!titulo) throw new Error("Falta el nombre");
+  if ([1, 2, 3, 4, 5].indexOf(puntaje) === -1) throw new Error("Falta el puntaje, de 1 a 5");
+  if (b.id) buscarPropia("Resenas", b.id, b.familiarId); // antes de subir nada
+
+  const foto = b.fileBase64 ? subirArchivo(b.fileBase64, b.fileName, b.mimeType) : null;
+  conTurno(function () {
+    const anterior = b.id ? buscarPropia("Resenas", b.id, b.familiarId) : {};
+    const datos = {
+      id: b.id || Utilities.getUuid(),
+      familiarId: b.familiarId,
+      tipo: r.tipo,
+      titulo: titulo,
+      detalle: recortar(r.detalle, 120),
+      puntaje: puntaje,
+      texto: recortar(r.texto, 3000),
+      ciudad: recortar(r.ciudad, 80),
+      pais: recortar(r.pais, 80),
+      lat: redondear(r.lat),
+      lon: redondear(r.lon),
+      fechaVisita: soloFecha(r.fechaVisita),
+      driveUrl: foto ? foto.driveUrl : anterior.driveUrl,
+      fileId: foto ? foto.fileId : anterior.fileId,
+      fecha: anterior.fecha || new Date().toISOString()
+    };
+    if (b.id) actualizarFila("Resenas", b.id, datos);
+    else agregarFila("Resenas", datos);
+    if (foto && anterior.fileId) DriveApp.getFileById(anterior.fileId).setTrashed(true);
+  });
+}
+
+function accionBorrarResena(b) {
+  conTurno(function () {
+    const resena = buscarPropia("Resenas", b.id, b.familiarId);
+    borrarFilas("Resenas", function (f) { return f.id === b.id; });
+    if (resena.fileId) DriveApp.getFileById(resena.fileId).setTrashed(true);
+  });
+}
+
+function accionAgregarEstadia(b) {
+  const e = b.estadia || {};
+  const desde = soloFecha(e.desde);
+  const hasta = soloFecha(e.hasta);
+  if (!e.ciudad) throw new Error("Falta la ciudad");
+  if (!desde) throw new Error("Falta la fecha");
+  if (hasta && hasta < desde) throw new Error("La vuelta no puede ser antes de la ida");
+  conTurno(function () {
+    agregarFila("Estadias", {
+      id: Utilities.getUuid(), familiarId: b.familiarId,
+      ciudad: recortar(e.ciudad, 80), pais: recortar(e.pais, 80),
+      lat: redondear(e.lat), lon: redondear(e.lon),
+      desde: desde, hasta: hasta, nota: recortar(e.nota, 1000), origen: "manual"
+    });
+  });
+}
+
+function accionBorrarEstadias(b) {
+  const ids = Array.isArray(b.ids) ? b.ids : [];
+  conTurno(function () {
+    ids.forEach(function (id) { buscarPropia("Estadias", id, b.familiarId); });
+    borrarFilas("Estadias", function (f) { return ids.indexOf(f.id) !== -1; });
+  });
+}
+
+// ---------- Bitácora automática ----------
+
+function ultimaParadaAutomatica(familiarId) {
+  return obtenerFilas("Estadias")
+    .filter(function (f) { return f.familiarId === familiarId && f.origen === "auto"; })
+    .sort(function (a, b) { return a.desde < b.desde ? 1 : -1; })[0];
+}
+
+// Se llama ANTES de guardar la ubicación nueva, para conocer la anterior.
+function anotarEnBitacora(familiarId, u) {
+  const ahora = new Date();
+  const parada = function (lugar, desde) {
+    return {
+      id: Utilities.getUuid(), familiarId: familiarId,
+      ciudad: recortar(lugar.ciudad, 80), pais: recortar(lugar.pais, 80),
+      lat: redondear(lugar.lat), lon: redondear(lugar.lon),
+      desde: desde, origen: "auto"
+    };
+  };
+
+  let ultima = ultimaParadaAutomatica(familiarId);
+  if (!ultima) {
+    // Primera vez: el viaje empieza en donde estaba antes de moverse.
+    const previa = obtenerFilas("Ubicaciones").filter(function (f) { return f.familiarId === familiarId; })[0];
+    if (previa && previa.ciudad && previa.compartir !== "no") {
+      ultima = parada(previa, previa.actualizadoEn);
+      agregarFila("Estadias", ultima);
+    }
+  }
+  if (ultima && ultima.ciudad === recortar(u.ciudad, 80) && ultima.pais === recortar(u.pais, 80)) return;
+
+  // Cambiar dos veces en pocas horas suele ser una corrección, no otro viaje.
+  const horas = ultima ? (ahora - new Date(ultima.desde)) / 3600000 : Infinity;
+  if (horas < 6) {
+    const corregida = parada(u, ultima.desde);
+    corregida.id = ultima.id;
+    actualizarFila("Estadias", ultima.id, corregida);
+  } else {
+    agregarFila("Estadias", parada(u, ahora.toISOString()));
+  }
+}
+
 // ---------- Reglas compartidas ----------
 
 function exigirPublicacion(postId) {
@@ -267,6 +398,10 @@ function conTurno(tarea) {
 
 function recortar(valor, maximo) {
   return String(valor === undefined || valor === null ? "" : valor).trim().slice(0, maximo);
+}
+
+function soloFecha(valor) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(valor || "") ? valor : "";
 }
 
 // Dos decimales son ~1 km: alcanza para el mapa y no revela la dirección.
@@ -332,6 +467,15 @@ function guardarPorFamiliar(nombre, familiarId, datos) {
     }
   }
   sheet.appendRow(fila);
+}
+
+function actualizarFila(nombre, id, datos) {
+  const sheet = obtenerHoja(nombre);
+  const fila = armarFila(nombre, datos);
+  const filas = sheet.getDataRange().getValues();
+  for (let i = 1; i < filas.length; i++) {
+    if (filas[i][0] === id) sheet.getRange(i + 1, 1, 1, fila.length).setValues([fila]);
+  }
 }
 
 function borrarFilas(nombre, condicion) {

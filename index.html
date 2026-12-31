@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <!-- El "?v=3" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
+  <!-- El "?v=4" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
        algo en assets/css o assets/js, subir el número en index.html y perfil.html. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,41 +9,21 @@
   <meta name="theme-color" content="#16305c">
   <title>Familia Sedienta</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/img/icono-192.png?v=3">
-  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=3">
+  <link rel="icon" href="assets/img/icono-192.png?v=4">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=4">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/css/styles.css?v=3">
+  <link rel="stylesheet" href="assets/css/styles.css?v=4">
 </head>
-<body class="sin-sesion" data-vista="muro">
-  <section id="entrada">
-    <form>
-      <h1>Familia Sedienta</h1>
-      <fieldset>
-        <legend>¿Quién sos?</legend>
-        <div class="quienes"></div>
-      </fieldset>
-      <label id="campo-clave" hidden>Clave de la familia
-        <input type="password" name="clave" autocomplete="current-password">
-      </label>
-      <p class="error-form" role="alert"></p>
-      <button class="principal">Entrar</button>
-    </form>
-  </section>
+<body class="sin-sesion" data-pagina="muro" data-vista="muro">
 
   <div id="app">
-    <header class="barra">
-      <h1>Familia Sedienta</h1>
-      <a id="mi-perfil" href="#"></a>
-      <button class="enlace" id="btn-salir">Salir</button>
-    </header>
 
     <nav id="cielos" aria-label="La familia ahora"></nav>
 
     <main>
       <div class="columna-muro">
-        <p id="aviso-viejo" class="aviso">Falta actualizar el script de Google: por ahora no hay reacciones, comentarios ni estados. Los pasos están en SETUP.md.</p>
         <p id="aviso-viaje" class="aviso" hidden>Tu aparato está en otro horario que tu ciudad guardada. ¿Estás de viaje? <button class="enlace" data-accion="actualizar">Actualizar ubicación</button> <button class="enlace" data-accion="dejar">Dejar como está</button></p>
 
         <div class="yo">
@@ -82,12 +62,6 @@
         </section>
       </aside>
     </main>
-
-    <nav id="pestanas" aria-label="Secciones">
-      <button data-vista="muro" aria-pressed="true">Muro</button>
-      <button data-vista="mapa" aria-pressed="false">Mapa</button>
-      <button data-vista="horas" aria-pressed="false">Hablar</button>
-    </nav>
   </div>
 
   <dialog id="dialogo-estado" aria-labelledby="t-estado">
@@ -140,19 +114,17 @@
     </form>
   </dialog>
 
-  <dialog id="visor" aria-label="Foto ampliada"><img src="data:," alt=""><button data-cerrar>Cerrar</button></dialog>
-  <div id="avisos" role="status" popover="manual"></div>
-
-  <script src="assets/js/config.js?v=3"></script>
+  <script src="assets/js/config.js?v=4"></script>
   <script src="assets/vendor/leaflet/leaflet.js"></script>
   <script src="assets/vendor/luxon.min.js"></script>
-  <script src="assets/js/util.js?v=3"></script>
-  <script src="assets/js/reloj.js?v=3"></script>
-  <script src="assets/js/api.js?v=3"></script>
-  <script src="assets/js/sesion.js?v=3"></script>
-  <script src="assets/js/datos.js?v=3"></script>
-  <script src="assets/js/muro.js?v=3"></script>
-  <script src="assets/js/mapa.js?v=3"></script>
-  <script src="assets/js/main.js?v=3"></script>
+  <script src="assets/js/util.js?v=4"></script>
+  <script src="assets/js/marco.js?v=4"></script>
+  <script src="assets/js/reloj.js?v=4"></script>
+  <script src="assets/js/api.js?v=4"></script>
+  <script src="assets/js/sesion.js?v=4"></script>
+  <script src="assets/js/datos.js?v=4"></script>
+  <script src="assets/js/muro.js?v=4"></script>
+  <script src="assets/js/mapa.js?v=4"></script>
+  <script src="assets/js/main.js?v=4"></script>
 </body>
 </html>

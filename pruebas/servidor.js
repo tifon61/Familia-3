@@ -25,6 +25,17 @@ b.pedir("comentar", { familiarId: "misa", postId: posts[1].id, texto: "Te mando 
 b.pedir("estado", { familiarId: "camila", emoji: "🏖️", texto: "De paseo" });
 b.pedir("estado", { familiarId: "paola", emoji: "💬", texto: "Libre para charlar" });
 
+const resenar = (familiarId, resena) => b.pedir("resenar", { familiarId, resena });
+resenar("misa", { tipo: "pelicula", titulo: "El secreto de sus ojos", detalle: "Juan José Campanella", puntaje: 5, texto: "La vi tres veces y siempre me agarra el final." });
+resenar("paola", { tipo: "pelicula", titulo: "el secreto de sus ojos", puntaje: 4, texto: "Hermosa, pero me hizo extrañar Buenos Aires." });
+resenar("paola", { tipo: "lugar", titulo: "Museo de Orsay", detalle: "Museo", puntaje: 5, texto: "Vayan un jueves a la noche, hay menos gente.", ...PARIS, fechaVisita: "2026-11-05" });
+resenar("karen", { tipo: "comida", titulo: "Pavlova", detalle: "La de la vecina", puntaje: 4, ...GC });
+resenar("jairo", { tipo: "libro", titulo: "Rayuela", detalle: "Julio Cortázar", puntaje: 3, texto: "Voy por la mitad, saltando." });
+const viajar = (familiarId, estadia) => b.pedir("agregarEstadia", { familiarId, estadia });
+viajar("paola", { ciudad: "La Plata", pais: "Argentina", lat: -34.92, lon: -57.95, desde: "2023-01-10", nota: "De donde salió todo." });
+viajar("paola", { ciudad: "Lisboa", pais: "Portugal", lat: 38.72, lon: -9.14, desde: "2025-06-02", hasta: "2025-06-12", nota: "Diez días de tranvías y pastelitos." });
+viajar("paola", { ciudad: "París", pais: "Francia", lat: 48.86, lon: 2.35, desde: "2025-06-13" });
+
 http.createServer((req, res) => {
   const ruta = decodeURIComponent(new URL(req.url, "http://x").pathname);
   const enviar = (codigo, tipo, cuerpo) => res.writeHead(codigo, { "Content-Type": tipo }).end(cuerpo);

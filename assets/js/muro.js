@@ -124,13 +124,6 @@ const Muro = {
       if (!boton) return;
       const postId = boton.closest(".postal").dataset.id;
 
-      if (boton.dataset.accion === "ampliar") {
-        const visor = document.getElementById("visor");
-        const img = boton.querySelector("img");
-        visor.querySelector("img").src = img.src.replace(/sz=w\d+/, "sz=w2000");
-        visor.querySelector("img").alt = img.alt;
-        visor.showModal();
-      }
       if (boton.dataset.accion === "reaccionar") Muro.reaccionar(postId, boton.dataset.emoji);
       if (boton.dataset.accion === "borrar" && confirm("¿Borrar esta publicación para todos?")) {
         await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarPublicacion", { postId }));
