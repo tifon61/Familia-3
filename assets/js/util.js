@@ -7,11 +7,11 @@ const Util = {
     return String(texto ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   },
 
-  // Solo deja pasar direcciones web comunes y archivos recién elegidos (nada de "javascript:...").
+  // Solo deja pasar direcciones web comunes (nada de "javascript:...").
   url(direccion) {
     try {
       const u = new URL(direccion, location.href);
-      return /^(https?|blob):$/.test(u.protocol) ? Util.esc(u.href) : "";
+      return /^https?:$/.test(u.protocol) ? Util.esc(u.href) : "";
     } catch {
       return "";
     }

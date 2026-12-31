@@ -26,7 +26,7 @@ const FOLDER_ID = "1ZSB2d5IFvndyLStUaROiuVnqd9A9WL0h";
 const HOJAS = {
   Publicaciones: [
     "id", "familiarId", "tipo", "titulo", "descripcion",
-    "ciudad", "pais", "driveUrl", "fileId", "fecha", "zonaHoraria", "recorte"
+    "ciudad", "pais", "driveUrl", "fileId", "fecha", "zonaHoraria"
   ],
   Ubicaciones: [
     "familiarId", "ciudad", "pais", "lat", "lon", "zonaHoraria", "actualizadoEn", "compartir"
@@ -62,9 +62,7 @@ const ACCIONES = {
   resenar: accionResenar,
   borrarResena: accionBorrarResena,
   agregarEstadia: accionAgregarEstadia,
-  borrarEstadias: accionBorrarEstadias,
-  traerFoto: accionTraerFoto,
-  guardarRecorte: accionGuardarRecorte
+  borrarEstadias: accionBorrarEstadias
 };
 
 // Abrir la URL en el navegador no muestra nada: el sitio siempre usa doPost.
@@ -84,9 +82,8 @@ function doPost(e) {
       throw new Error("Falta decir quién sos");
     }
 
-    // Casi todas responden con los datos al día; "traerFoto" tiene su respuesta.
-    const propia = ACCIONES[body.accion](body);
-    return responderJson(Object.assign({ ok: true }, propia || leerTodo()));
+    ACCIONES[body.accion](body);
+    return responderJson(Object.assign({ ok: true }, leerTodo()));
   } catch (err) {
     return responderJson({ ok: false, codigo: err.codigo || "", error: err.message });
   }
@@ -106,8 +103,7 @@ function errorConCodigo(codigo, mensaje) {
 
 function leerTodo() {
   return {
-    posts: conRecortesRecientes(obtenerFilas("Publicaciones")),
-    recortes: true, // le avisa al sitio que este script ya sabe guardarlos
+    posts: obtenerFilas("Publicaciones"),
     // Quien dejó de compartir solo expone su zona horaria (para el reloj).
     ubicaciones: obtenerFilas("Ubicaciones").map(function (u) {
       const oculta = u.compartir === "no";
@@ -158,8 +154,7 @@ function accionPublicar(b) {
       driveUrl: subida.driveUrl,
       fileId: subida.fileId,
       fecha: new Date().toISOString(),
-      zonaHoraria: recortar(u.zonaHoraria, 60),
-      recorte: tipo === "foto" ? validarRecorte(b.recorte) : ""
+      zonaHoraria: recortar(u.zonaHoraria, 60)
     });
   });
 }
@@ -330,52 +325,6 @@ function accionBorrarEstadias(b) {
     ids.forEach(function (id) { buscarPropia("Estadias", id, b.familiarId); });
     borrarFilas("Estadias", function (f) { return ids.indexOf(f.id) !== -1; });
   });
-}
-
-// ---------- Figuritas del fondo ----------
-
-// Cada molde pesa unos KB y el fondo usa solo las fotos nuevas: de las demás no
-// se manda, para que la app no se ponga lenta con los años.
-function conRecortesRecientes(posts) {
-  const desde = posts.length - 60; // la planilla está en orden de llegada
-  posts.forEach(function (p, i) { if (i < desde) p.recorte = "no"; });
-  return posts;
-}
-
-// El navegador no puede leer los puntos de una imagen de Drive (se lo impide
-// una regla de seguridad, CORS), así que para recortarla se la pasa el script.
-function accionTraerFoto(b) {
-  const post = obtenerFilas("Publicaciones").filter(function (f) { return f.id === b.postId; })[0];
-  if (!post || post.tipo !== "foto" || !post.fileId) throw new Error("Esa foto ya no existe");
-  const archivo = DriveApp.getFileById(post.fileId);
-  const blob = archivo.getSize() < 8 * 1024 * 1024 ? archivo.getBlob() : archivo.getThumbnail();
-  return { foto: blob ? "data:" + blob.getContentType() + ";base64," + Utilities.base64Encode(blob.getBytes()) : "" };
-}
-
-function accionGuardarRecorte(b) {
-  const recorte = validarRecorte(b.recorte);
-  if (!recorte) throw new Error("El recorte no es válido");
-  conTurno(function () {
-    const post = obtenerFilas("Publicaciones").filter(function (f) { return f.id === b.postId; })[0];
-    // Si ya tenía (otra persona llegó antes, o el autor dijo que no), se respeta.
-    if (!post || post.tipo !== "foto" || post.recorte) return;
-    post.recorte = recorte;
-    actualizarFila("Publicaciones", post.id, post);
-  });
-}
-
-// "" = todavía no se intentó; "no" = sin figurita; si no, el molde en JSON.
-function validarRecorte(texto) {
-  if (texto === "no") return "no";
-  if (typeof texto !== "string" || texto.length > 45000) return ""; // límite de una celda: 50.000
-  try {
-    const r = JSON.parse(texto);
-    const numeros = [r.x, r.y, r.w, r.h, r.r].every(function (n) { return typeof n === "number" && n >= 0; });
-    if (!numeros || !/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(r.m)) return "";
-    return JSON.stringify({ m: r.m, x: r.x, y: r.y, w: r.w, h: r.h, r: r.r });
-  } catch (err) {
-    return "";
-  }
 }
 
 // ---------- Bitácora automática ----------
