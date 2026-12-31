@@ -74,20 +74,17 @@ const Muro = {
         </span>
       </span>
       ${p.ciudad ? `<span class="matasellos">${p.zonaHoraria ? `<strong>${Reloj.formatoHora(Muro.horaDe(p))}</strong>` : ""}<span>${Util.esc(p.pais || p.ciudad)}</span></span>` : ""}
-      ${Muro.globos(reacciones, comentarios)}
+      ${Muro.globos(comentarios)}
     </button>`;
   },
 
-  // Lo que dijo la familia, para mostrar en un globo. Primero, lo último.
-  globos(reacciones, comentarios) {
-    const globo = (id, contenido) => {
-      const f = Datos.persona(id);
-      return `<span class="globo">${Util.avatar(f, "chico")}<span><strong>${Util.esc(f.nombre)}</strong> ${contenido}</span></span>`;
-    };
-    return [
-      ...comentarios.slice(-4).reverse().map((c) => globo(c.familiarId, `${Util.esc(c.texto)}${Pegatinas.chiquita(c)}`)),
-      ...reacciones.slice(-4).reverse().map((r) => globo(r.familiarId, `<span class="emoji">${Util.esc(r.emoji)}</span>`))
-    ].join("");
+  // Los comentarios, para mostrar en un globo. Primero, el último. Las reacciones
+  // no: ya están contadas en la pieza. Un sticker sin texto es como una reacción.
+  globos(comentarios) {
+    return comentarios.filter((c) => c.texto || !Pegatinas.de(c)?.sticker).slice(-4).reverse().map((c) => {
+      const f = Datos.persona(c.familiarId);
+      return `<span class="globo">${Util.avatar(f, "chico")}<span><strong>${Util.esc(f.nombre)}</strong> ${Util.esc(c.texto)}${Pegatinas.chiquita(c)}</span></span>`;
+    }).join("");
   },
 
   // Un solo globo por vez en toda la pantalla: aparece, se deja leer y se va. Le
