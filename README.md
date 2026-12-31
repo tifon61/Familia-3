@@ -42,12 +42,13 @@ navegador (GitHub Pages)  →  Code.gs (Google Apps Script)  →  Google Sheet (
 | `assets/js/marco.js` | Lo que se repite en todas las páginas: entrada, menú, visor de fotos |
 | `assets/js/novedades.js` | Calcula qué pasó que te interese (reacciones, comentarios, etiquetas) |
 | `assets/js/avisos.js`, `sw.js` | La campanita, y los avisos con la app cerrada |
-| `assets/js/collage.js` | En el celular, el collage con lo del día |
 | `assets/js/camara.js` | Sacar una foto, con la cámara del celular o la webcam |
 | `assets/js/pegatinas.js` | Stickers, GIF e imágenes en los comentarios |
 | `assets/js/explicar.js` | "¿Qué es?": buscar conceptos en Wikipedia |
-| `assets/js/musica.js` | Buscar, elegir y escuchar canciones (fragmentos de Apple Music) |
 | `assets/js/fondo.js` | El collage de fondo con las últimas fotos |
+| `assets/js/cielo.js` | El cielo y el clima de cada uno en este momento |
+| `assets/js/tema.js` | Modo claro u oscuro |
+| `assets/js/musica.js` | Buscar, elegir y escuchar canciones (fragmentos de Apple Music) |
 | `assets/js/bitacora.js` | Arma los viajes de cada uno a partir de lo que ya hizo en la app |
 | `assets/js/main.js`, `perfil.js`, `resenas.js`, `viajes.js` | Lo propio de cada página |
 | `pruebas/` | Un Google de mentira para correr el backend real en tu compu |

@@ -5,6 +5,91 @@ const Muro = {
   // Un sticker con la punta despegada y un "+".
   ICONO: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h5l8-8h-5a3 3 0 0 0-3 3v5M9 7v5M6.5 9.5h5"/></svg>`,
 
+  // ---------- El muro: fotos y notas sueltas ----------
+
+  // Cada pieza se toca y se abre entera. Las que no cambiaron no se rehacen, para
+  // que las fotos no parpadeen.
+  mosaico(cont, posts, textoVacio) {
+    const ancho = cont.clientWidth || innerWidth;
+    const columnas = Array.from({ length: posts.length < 2 ? 1 : ancho < 690 ? 2 : 3 }, () => []);
+    const altos = columnas.map(() => 0);
+    const previas = new Map([...cont.querySelectorAll(".pieza")].map((el) => [el.dataset.post, el]));
+    posts.forEach((p) => {
+      const html = Muro.pieza(p);
+      let el = previas.get(p.id);
+      if (el?.htmlPrevio !== html) {
+        const molde = document.createElement("template");
+        molde.innerHTML = html;
+        el = molde.content.firstElementChild;
+        el.htmlPrevio = html;
+      }
+      // Cada una va a la columna que venga más corta.
+      const c = altos.indexOf(Math.min(...altos));
+      columnas[c].push(el);
+      altos[c] += p.driveUrl ? 1.2 : 0.7;
+    });
+
+    if (!posts.length) {
+      cont.innerHTML = `<p class="vacio">${Util.esc(textoVacio)}</p>`;
+    } else {
+      if (cont.querySelectorAll(":scope > .columna").length !== columnas.length) {
+        cont.innerHTML = `<div class="columna"></div>`.repeat(columnas.length);
+      }
+      columnas.forEach((els, i) => {
+        const col = cont.children[i];
+        if (els.length !== col.children.length || els.some((el, n) => col.children[n] !== el)) col.replaceChildren(...els);
+      });
+    }
+    Muro.actualizarFechas();
+    Muro.pintarAbierta();
+    Muro.redibujar = () => Muro.mosaico(cont, posts, textoVacio);
+  },
+
+  pieza(p) {
+    const cancion = Musica.de(p);
+    const nombres = Util.esc(Muro.nombres(p));
+    // Una canción sola se muestra con la tapa del disco.
+    const src = p.driveUrl ? Util.url(p.driveUrl.replace(/sz=w\d+/, "sz=w600"))
+      : cancion && !p.descripcion ? Musica.tapa(cancion, 600) : "";
+    const dicho = p.descripcion || p.titulo || Explicar.de(p)?.titulo || cancion?.nombre || "";
+    const mas = Util.fotos(p).length - 1;
+    const reacciones = Datos.reacciones.filter((r) => r.postId === p.id);
+    const comentarios = Datos.comentarios.filter((c) => c.postId === p.id).length;
+    // Siempre la misma inclinación para la misma publicación, y el mismo color de
+    // nota para la misma persona.
+    const giro = [-2, 1.5, 2, -1.2, 0.8][[...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % 5];
+    const color = Math.max(0, Datos.semilla.findIndex((f) => f.id === p.familiarId)) % 8;
+    return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}">
+      <span class="hoja">
+        ${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+        ${p.tipo === "video" ? `<i>▶</i>` : ""}${mas > 0 ? `<b class="mas-fotos">+${mas}</b>` : ""}
+        <span class="pie">
+          ${dicho !== "" ? `<span class="dicho">${Util.esc(dicho)}</span>` : ""}
+          <span class="firma">${nombres}${cancion ? " ♪" : ""}, <time data-hace datetime="${Util.esc(p.fecha)}"></time></span>
+          ${reacciones.length || comentarios ? `<span class="cuentas">${reacciones.length ? `<span>${[...new Set(reacciones.map((r) => Util.esc(r.emoji)))].slice(0, 3).join("")} ${reacciones.length}</span>` : ""}${comentarios ? `<span>💬 ${comentarios}</span>` : ""}</span>` : ""}
+        </span>
+      </span>
+      ${p.ciudad ? `<span class="matasellos">${p.zonaHoraria ? `<strong>${Reloj.formatoHora(Muro.horaDe(p))}</strong>` : ""}<span>${Util.esc(p.pais || p.ciudad)}</span></span>` : ""}
+    </button>`;
+  },
+
+  // ---------- Una publicación abierta ----------
+
+  abrir(postId) {
+    const dialogo = document.getElementById("dialogo-post");
+    Muro.abierta = postId;
+    Muro.pintarAbierta();
+    if (!dialogo.open) dialogo.showModal();
+    dialogo.scrollTop = 0;
+  },
+
+  pintarAbierta() {
+    if (!Muro.abierta) return;
+    const p = Datos.posts.find((x) => x.id === Muro.abierta);
+    if (p) Muro.dibujar(document.getElementById("post-abierto"), [p], "");
+    else document.getElementById("dialogo-post").close(); // la borraron
+  },
+
   // Solo reemplaza las publicaciones que cambiaron. Si se redibujara todo, se
   // cortaría el video que alguien está mirando o el comentario a medio escribir.
   // (Es la misma idea, en chiquito, que usa React.)
@@ -111,14 +196,18 @@ const Muro = {
       <span class="cuenta" aria-hidden="true">1/${fotos.length}</span></div>`;
   },
 
+  // La hora que era allá, donde se publicó.
+  horaDe: (p) => luxon.DateTime.fromISO(p.fecha).setZone(p.zonaHoraria || Reloj.local()).setLocale("es"),
+  desde: (p) => `Desde ${Util.lugar(p)}${p.zonaHoraria ? `, a las ${Reloj.formatoHora(Muro.horaDe(p))} de allá` : ""}`,
+
   // El matasellos: desde dónde y a qué hora LOCAL se publicó.
   sello(p) {
     if (!p.ciudad) return "";
-    const dt = luxon.DateTime.fromISO(p.fecha).setZone(p.zonaHoraria || Reloj.local()).setLocale("es");
+    const dt = Muro.horaDe(p);
     const corto = (t) => Util.esc(String(t).toUpperCase().slice(0, 18));
     const arriba = `arco-a-${Util.esc(p.id)}`;
     const abajo = `arco-b-${Util.esc(p.id)}`;
-    const descripcion = `Desde ${Util.lugar(p)}${p.zonaHoraria ? `, a las ${Reloj.formatoHora(dt)} de allá` : ""}`;
+    const descripcion = Muro.desde(p);
     return `
       <svg class="sello" viewBox="0 0 100 100" role="img" aria-label="${Util.esc(descripcion)}">
         <title>${Util.esc(descripcion)}</title>
@@ -225,3 +314,19 @@ const Muro = {
     }
   }
 };
+
+Muro.escuchar(document.getElementById("post-abierto"));
+document.addEventListener("click", (e) => {
+  const pieza = e.target.closest(".pieza");
+  if (pieza) Muro.abrir(pieza.dataset.post);
+});
+document.getElementById("dialogo-post").addEventListener("close", () => {
+  Muro.abierta = null;
+  Musica.audio.pause();
+  document.getElementById("post-abierto").replaceChildren(); // corta también el video
+});
+// Al girar el celular o agrandar la ventana entran más (o menos) columnas.
+addEventListener("resize", () => {
+  clearTimeout(Muro.espera);
+  Muro.espera = setTimeout(() => Muro.redibujar?.(), 300);
+});

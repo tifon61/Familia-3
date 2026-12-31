@@ -4,17 +4,20 @@ const ESTADOS = [
   ["💬", "Libre para charlar"], ["💼", "Trabajando"], ["☕", "Desayunando"], ["🍽️", "Comiendo"],
   ["🏖️", "De paseo"], ["🎉", "De festejo"], ["✈️", "Viajando"], ["😴", "Durmiendo"]
 ];
-const clima = {}; // por "lat,lon"
 
 function dibujar() {
   Marco.dibujar();
-  Collage.dibujar();
   dibujarCielos();
   dibujarYo();
   Mapa.dibujarPersonas(Datos.familiares);
   dibujarHoras();
-  Muro.dibujar($("#feed"), Datos.posts, "El muro está vacío. Mandá la primera postal: una foto o dos líneas de cómo va tu día.");
+  Muro.mosaico($("#feed"), Datos.posts, "El muro está vacío. Mandá lo primero: una foto o dos líneas de cómo va tu día.");
   buscarClima();
+  // Tocaron el "+" en otra página. Acá ya se sabe quién es.
+  if (location.hash === "#publicar") {
+    history.replaceState(null, "", location.pathname);
+    abrirPublicar();
+  }
 }
 
 // ---------- Cielos: una tarjeta por persona, del color de su cielo ----------
@@ -22,12 +25,13 @@ function dibujar() {
 function dibujarCielos() {
   const html = Datos.familiares.map((f) => {
     const dt = Reloj.ahora(f.zonaHoraria);
-    const c = f.comparte && clima[`${f.lat},${f.lon}`];
+    const c = Cielo.de(f);
     return `
-      <a class="cielo ${Sol.cielo(f)}" href="perfil.html?id=${encodeURIComponent(f.id)}">
-        <span class="quien-es">${Util.avatar(f)}<strong>${Util.esc(f.nombre)}</strong></span>
+      <a class="${Cielo.clases(f)}" href="perfil.html?id=${encodeURIComponent(f.id)}">
+        ${Cielo.escena(f)}
         <span class="hora">${Reloj.formatoHora(dt)} <small>${Reloj.otroDia(dt)}</small></span>
-        <span>${f.comparte ? Util.esc(Util.lugar(f)) : "No comparte su ubicación"}</span>
+        <strong>${Util.esc(f.nombre)}</strong>
+        ${f.comparte ? `<span title="${Util.esc(Util.lugar(f))}">${Util.esc(f.ciudad || f.pais)}</span>` : ""}
         ${c ? `<span>${c.grados}°, ${c.texto}</span>` : ""}
         ${f.estado ? `<span class="estado">${Util.esc(f.estado.emoji)} ${Util.esc(f.estado.texto)}</span>` : ""}
       </a>`;
@@ -35,16 +39,7 @@ function dibujarCielos() {
   if (html !== dibujarCielos.previo) $("#cielos").innerHTML = dibujarCielos.previo = html;
 }
 
-async function buscarClima() {
-  const lugares = [...new Map(Datos.familiares
-    .filter((f) => f.comparte && f.lat !== "" && f.lat != null)
-    .map((f) => [`${f.lat},${f.lon}`, f])).entries()];
-  const firma = lugares.map(([k]) => k).join(";") + Math.floor(Date.now() / 1800000); // cada 30 min
-  if (firma === buscarClima.firma) return;
-  buscarClima.firma = firma;
-  (await Api.clima(lugares.map(([, f]) => f))).forEach((c, i) => (clima[lugares[i][0]] = c));
-  dibujarCielos();
-}
+const buscarClima = () => Cielo.buscar(Datos.familiares, dibujarCielos);
 
 // ---------- Yo: estado y ubicación ----------
 
@@ -362,6 +357,7 @@ function configurarPublicar() {
     $("#con-quien").open = false;
     archivos = [];
     dibujarArchivos();
+    $("#dialogo-publicar").close();
     Util.avisar("Publicado.");
   };
 }
@@ -406,7 +402,7 @@ function dibujarHoras() {
 // En el celular se ve una sección por vez; en pantallas grandes, todas. La
 // sección va en la dirección (#ver-mapa), así funciona el botón "atrás".
 function mostrarVista() {
-  const vista = { "#ver-mapa": "mapa", "#ver-horas": "horas" }[location.hash] || "muro";
+  const vista = { "#ver-mapa": "horas", "#ver-horas": "horas" }[location.hash] || "muro";
   document.body.dataset.vista = vista;
   $("#pestanas").querySelectorAll("a").forEach((a) => {
     if (a.dataset.vista === vista) a.setAttribute("aria-current", "page");
@@ -418,11 +414,21 @@ function mostrarVista() {
 function configurarPestanas() {
   // Dentro de la home alcanza con cambiar el final de la dirección, sin recargar.
   $("#pestanas [data-vista=muro]").href = "#ver-muro";
-  $("#pestanas [data-vista=mapa]").href = "#ver-mapa";
   $("#pestanas [data-vista=horas]").href = "#ver-horas";
   addEventListener("hashchange", mostrarVista);
   mostrarVista();
 }
+
+// El "+" de abajo y el botón de la computadora.
+function abrirPublicar() {
+  $("#dialogo-publicar").showModal();
+  $("#form-publicar").descripcion.focus();
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-publicar]")) return;
+  e.preventDefault();
+  abrirPublicar();
+});
 
 $("#control-hora").oninput = dibujarHoras;
 $("#btn-mejor").onclick = () => {
@@ -430,8 +436,6 @@ $("#btn-mejor").onclick = () => {
   dibujarHoras();
 };
 Mapa.iniciar();
-Muro.escuchar($("#feed"));
-Collage.escuchar();
 configurarEstado();
 configurarUbicacion();
 configurarPublicar();

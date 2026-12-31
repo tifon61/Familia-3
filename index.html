@@ -1,20 +1,21 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <!-- El "?v=14" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
+  <!-- El "?v=15" evita que el navegador mezcle archivos viejos y nuevos: al cambiar
        algo en assets/css o assets/js, subir el número en los cuatro HTML y en sw.js. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#16305c">
+  <meta name="theme-color" content="#15161a">
   <title>Familia Sedienta</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/img/icono-192.png?v=14">
-  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=14">
+  <link rel="icon" href="assets/img/icono-192.png?v=15">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png?v=15">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/css/styles.css?v=14">
+  <link rel="stylesheet" href="assets/css/styles.css?v=15">
+  <script src="assets/js/tema.js?v=15"></script>
 </head>
 <body class="sin-sesion" data-pagina="muro" data-vista="muro">
 
@@ -24,34 +25,13 @@
 
     <main>
       <div class="columna-muro">
-        <section id="hoy" aria-label="Lo de hoy" hidden></section>
-
         <p id="aviso-viaje" class="aviso" hidden>Tu aparato está en otro horario que tu ciudad guardada. ¿Estás de viaje? <button class="enlace" data-accion="actualizar">Actualizar ubicación</button> <button class="enlace" data-accion="dejar">Dejar como está</button></p>
 
         <div class="yo">
+          <button class="principal" data-publicar>Publicar</button>
           <button id="btn-estado"></button>
           <button id="btn-ubicacion"></button>
         </div>
-
-        <form id="form-publicar" class="tarjeta">
-          <textarea name="descripcion" rows="3" maxlength="3000" placeholder="Contale algo a la familia" aria-label="Tu publicación"></textarea>
-          <div id="vista-previa" hidden></div>
-          <div id="cancion-elegida"></div>
-          <div id="explicacion-elegida"></div>
-          <details id="con-quien">
-            <summary>Etiquetar a alguien</summary>
-            <p class="nota">Sale con el nombre de todos y aparece en el perfil de cada uno.</p>
-            <div class="chips"></div>
-          </details>
-          <div class="acciones">
-            <button type="button" id="btn-camara">Sacar foto</button>
-            <label class="boton">Elegir fotos o video<input type="file" name="archivo" accept="image/*,video/*" multiple></label>
-            <button type="button" id="btn-musica">Agregar música</button>
-            <button type="button" id="btn-explicar">Explicar algo</button>
-            <label id="con-lugar"><input type="checkbox" name="conLugar" checked> <span></span></label>
-            <button type="submit" class="principal">Publicar</button>
-          </div>
-        </form>
 
         <section id="feed" aria-label="Muro"></section>
       </div>
@@ -73,6 +53,30 @@
       </aside>
     </main>
   </div>
+
+  <dialog id="dialogo-publicar" aria-labelledby="t-publicar">
+    <form id="form-publicar">
+      <h2 id="t-publicar">Contale a la familia</h2>
+      <textarea name="descripcion" rows="3" maxlength="3000" placeholder="¿Cómo va tu día?" aria-label="Tu publicación"></textarea>
+      <div id="vista-previa" hidden></div>
+      <div id="cancion-elegida"></div>
+      <div id="explicacion-elegida"></div>
+      <details id="con-quien">
+        <summary>Etiquetar a alguien</summary>
+        <p class="nota">Sale con el nombre de todos y aparece en el perfil de cada uno.</p>
+        <div class="chips"></div>
+      </details>
+      <div class="acciones">
+        <button type="button" id="btn-camara">Sacar foto</button>
+        <label class="boton">Elegir fotos o video<input type="file" name="archivo" accept="image/*,video/*" multiple></label>
+        <button type="button" id="btn-musica">Agregar música</button>
+        <button type="button" id="btn-explicar">Explicar algo</button>
+        <label id="con-lugar"><input type="checkbox" name="conLugar" checked> <span></span></label>
+        <button type="button" class="enlace" data-cerrar>Cancelar</button>
+        <button type="submit" class="principal">Publicar</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="dialogo-estado" aria-labelledby="t-estado">
     <form>
@@ -127,25 +131,25 @@
     </form>
   </dialog>
 
-  <script src="assets/js/config.js?v=14"></script>
+  <script src="assets/js/config.js?v=15"></script>
   <script src="assets/vendor/leaflet/leaflet.js"></script>
   <script src="assets/vendor/luxon.min.js"></script>
-  <script src="assets/js/util.js?v=14"></script>
-  <script src="assets/js/camara.js?v=14"></script>
-  <script src="assets/js/pegatinas.js?v=14"></script>
-  <script src="assets/js/explicar.js?v=14"></script>
-  <script src="assets/js/marco.js?v=14"></script>
-  <script src="assets/js/reloj.js?v=14"></script>
-  <script src="assets/js/api.js?v=14"></script>
-  <script src="assets/js/sesion.js?v=14"></script>
-  <script src="assets/js/datos.js?v=14"></script>
-  <script src="assets/js/fondo.js?v=14"></script>
-  <script src="assets/js/novedades.js?v=14"></script>
-  <script src="assets/js/avisos.js?v=14"></script>
-  <script src="assets/js/musica.js?v=14"></script>
-  <script src="assets/js/muro.js?v=14"></script>
-  <script src="assets/js/collage.js?v=14"></script>
-  <script src="assets/js/mapa.js?v=14"></script>
-  <script src="assets/js/main.js?v=14"></script>
+  <script src="assets/js/util.js?v=15"></script>
+  <script src="assets/js/camara.js?v=15"></script>
+  <script src="assets/js/pegatinas.js?v=15"></script>
+  <script src="assets/js/explicar.js?v=15"></script>
+  <script src="assets/js/marco.js?v=15"></script>
+  <script src="assets/js/reloj.js?v=15"></script>
+  <script src="assets/js/api.js?v=15"></script>
+  <script src="assets/js/sesion.js?v=15"></script>
+  <script src="assets/js/datos.js?v=15"></script>
+  <script src="assets/js/fondo.js?v=15"></script>
+  <script src="assets/js/cielo.js?v=15"></script>
+  <script src="assets/js/novedades.js?v=15"></script>
+  <script src="assets/js/avisos.js?v=15"></script>
+  <script src="assets/js/musica.js?v=15"></script>
+  <script src="assets/js/muro.js?v=15"></script>
+  <script src="assets/js/mapa.js?v=15"></script>
+  <script src="assets/js/main.js?v=15"></script>
 </body>
 </html>
