@@ -46,6 +46,9 @@ const Muro = {
     Muro.redibujar = () => Muro.mosaico(cont, posts, textoVacio);
   },
 
+  // Cada persona tiene su color de nota.
+  color: (id) => Math.max(0, Datos.semilla.findIndex((f) => f.id === id)) % 8,
+
   pieza(p) {
     const cancion = Musica.de(p);
     const nombres = Util.esc(Muro.nombres(p));
@@ -61,7 +64,7 @@ const Muro = {
     // Siempre la misma inclinación para la misma publicación, y el mismo color de
     // nota para la misma persona.
     const giro = [-1, 0.7, 1, -0.6, 0.4][[...String(p.id)].reduce((n, l) => n + l.charCodeAt(0), 0) % 5];
-    const color = Math.max(0, Datos.semilla.findIndex((f) => f.id === p.familiarId)) % 8;
+    const color = Muro.color(p.familiarId);
     return `<button class="pieza color-${color}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Abrir la publicación de ${nombres}${p.ciudad ? `. ${Util.esc(Muro.desde(p))}` : ""}${cancion ? `. Suena ${Util.esc(cancion.nombre)}` : ""}${charla ? `. ${charla}` : ""}">
       <span class="hoja">
         ${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ""}

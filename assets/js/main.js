@@ -12,6 +12,7 @@ function dibujar() {
   Mapa.dibujarPersonas(Datos.familiares);
   dibujarHoras();
   Muro.mosaico($("#feed"), Datos.posts, "El muro está vacío. Mandá lo primero: una foto o dos líneas de cómo va tu día.");
+  Collage.dibujar();
   buscarClima();
   // Tocaron el "+" en otra página. Acá ya se sabe quién es.
   if (location.hash === "#publicar") {
