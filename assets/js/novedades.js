@@ -7,11 +7,18 @@ const Novedades = {
 
   cita: (texto) => (String(texto).length > 90 ? String(texto).slice(0, 90) + "…" : String(texto)),
 
+  comentario(c, donde) {
+    if (!c.imagen) return `comentó ${donde}: “${Novedades.cita(c.texto)}”`;
+    const que = String(c.imagen).includes('"sticker"') ? "un sticker" : "una imagen";
+    return c.texto ? `comentó ${donde} con ${que}: “${Novedades.cita(c.texto)}”` : `mandó ${que} en ${donde}`;
+  },
+
   describir(p) {
     let fotos = 0;
     try { fotos = p.fotos ? JSON.parse(p.fotos).length + 1 : 0; } catch { /* se dice "una foto" */ }
     const que = p.tipo === "video" ? "publicó un video" : fotos > 1 ? `publicó ${fotos} fotos`
-      : p.tipo === "foto" ? "publicó una foto" : p.cancion && !p.descripcion ? "compartió una canción" : "publicó";
+      : p.tipo === "foto" ? "publicó una foto" : p.cancion && !p.descripcion ? "compartió una canción"
+      : p.explicacion && !p.descripcion ? "compartió algo para aprender" : "publicó";
     return p.descripcion ? `${que}: “${Novedades.cita(p.descripcion)}”` : que;
   },
 
@@ -40,7 +47,7 @@ const Novedades = {
       const enCharla = comentarios.some((o) => o.postId === p.id && o.familiarId === yo && o.fecha < c.fecha);
       if (!esMia(p) && !enCharla) return;
       const donde = esMia(p) ? "tu publicación" : p.familiarId === c.familiarId ? "su publicación" : `la publicación de ${nombre(p.familiarId)}`;
-      lista.push({ id: `c-${c.id}`, postId: p.id, familiarId: c.familiarId, fecha: c.fecha, texto: `comentó ${donde}: “${Novedades.cita(c.texto)}”` });
+      lista.push({ id: `c-${c.id}`, postId: p.id, familiarId: c.familiarId, fecha: c.fecha, texto: Novedades.comentario(c, donde) });
     });
     // Las fechas son todas de la misma forma (ISO), así que se comparan como texto.
     return lista.sort((a, b) => (a.fecha < b.fecha ? 1 : -1)).slice(0, 40);

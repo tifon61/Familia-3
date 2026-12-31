@@ -306,6 +306,15 @@ function configurarPublicar() {
   };
   Musica.configurar(ponerCancion);
 
+  let explicacion = null;
+  const ponerExplicacion = (nueva) => {
+    explicacion = nueva;
+    $("#explicacion-elegida").innerHTML = nueva ? Explicar.html(nueva, `<button type="button" class="enlace" id="btn-sin-explicacion">Quitar</button>`) : "";
+    if (nueva) $("#btn-sin-explicacion").onclick = () => ponerExplicacion(null);
+    return true;
+  };
+  $("#btn-explicar").onclick = () => Explicar.abrir(form.descripcion.value, { texto: "Sumarla a mi publicación", hacer: ponerExplicacion });
+
   const etiquetados = () => [...form.querySelectorAll("[name=con]:checked")].map((c) => c.value);
   const contarEtiquetados = () => {
     const nombres = etiquetados().map((id) => Datos.persona(id).nombre);
@@ -322,7 +331,7 @@ function configurarPublicar() {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const descripcion = form.descripcion.value.trim();
-    if (!descripcion && !archivos.length && !cancion) return Util.avisar("Escribí algo, o elegí una foto o una canción.", true);
+    if (!descripcion && !archivos.length && !cancion && !explicacion) return Util.avisar("Escribí algo, o elegí una foto o una canción.", true);
 
     const elegidos = [...archivos];
     const subiendo = !elegidos.length ? "Publicando..." : elegidos.length > 1 ? `Subiendo ${elegidos.length} fotos...` : "Subiendo...";
@@ -330,6 +339,7 @@ function configurarPublicar() {
       const yo = Datos.yo();
       const datos = { descripcion, con: etiquetados().join(",") };
       if (cancion) datos.cancion = cancion;
+      if (explicacion) datos.explicacion = explicacion;
       if (form.conLugar.checked && !$("#con-lugar").hidden) {
         datos.ubicacion = { ciudad: yo.ciudad, pais: yo.pais, lat: yo.lat, lon: yo.lon, zonaHoraria: yo.zonaHoraria };
       }
@@ -348,6 +358,7 @@ function configurarPublicar() {
     form.querySelectorAll("[name=con]").forEach((c) => (c.checked = false));
     contarEtiquetados();
     ponerCancion(null);
+    ponerExplicacion(null);
     $("#con-quien").open = false;
     archivos = [];
     dibujarArchivos();

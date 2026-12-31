@@ -70,6 +70,7 @@ function crearBackend({ clave = "prueba" } = {}) {
       DigestAlgorithm: { SHA_256: "sha256" },
       computeDigest: (a, t) => conSigno(crypto.createHash(a).update(t).digest()),
       computeHmacSha256Signature: (t, k) => conSigno(crypto.createHmac("sha256", k).update(t).digest()),
+      base64Encode: (bytes) => sinSigno(bytes).toString("base64"),
       base64EncodeWebSafe: (bytes) => sinSigno(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"),
       getUuid: () => crypto.randomUUID(),
       base64Decode: (t) => {
@@ -87,7 +88,10 @@ function crearBackend({ clave = "prueba" } = {}) {
           return { getId: () => id, setSharing() {} };
         }
       }),
-      getFileById: (id) => ({ setTrashed: () => delete archivos[id] })
+      getFileById: (id) => ({
+        setTrashed: () => delete archivos[id],
+        getBlob: () => ({ getBytes: () => conSigno(archivos[id].bytes), getContentType: () => archivos[id].tipo })
+      })
     },
     ContentService: {
       MimeType: {},

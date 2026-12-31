@@ -2,6 +2,9 @@
 const Muro = {
   EMOJIS: ["❤️", "😂", "😮", "👏", "🥹"],
 
+  // Un sticker con la punta despegada y un "+".
+  ICONO: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h5l8-8h-5a3 3 0 0 0-3 3v5M9 7v5M6.5 9.5h5"/></svg>`,
+
   // Solo reemplaza las publicaciones que cambiaron. Si se redibujara todo, se
   // cortaría el video que alguien está mirando o el comentario a medio escribir.
   // (Es la misma idea, en chiquito, que usa React.)
@@ -37,6 +40,7 @@ const Muro = {
     actuales.forEach((el) => el.remove());
     Muro.actualizarFechas();
     Musica.pintar();
+    Pegatinas.animar();
   },
 
   actualizarFechas() {
@@ -47,6 +51,7 @@ const Muro = {
     const autor = Datos.persona(p.familiarId);
     const yo = Sesion.actual.familiarId;
     const cancion = Musica.de(p);
+    const explicacion = Explicar.de(p);
     const autores = Novedades.autores(p).map(Datos.persona);
     const comentarios = Datos.comentarios.filter((c) => c.postId === p.id);
     const tiempo = (fecha) => `<time data-hace datetime="${Util.esc(fecha)}"></time>`;
@@ -60,22 +65,25 @@ const Muro = {
         ${tiempo(p.fecha)}
         ${p.familiarId === yo && !Api.backendViejo ? `<button class="enlace" data-accion="borrar">Borrar</button>` : ""}
         ${p.familiarId !== yo && Novedades.autores(p).includes(yo) ? `<button class="enlace" data-accion="quitarme">Quitarme</button>` : ""}
+        ${p.descripcion !== "" && !Api.backendViejo ? `<button class="enlace" data-accion="que-es">¿Qué es?</button>` : ""}
       </header>
       ${Muro.sello(p)}
       ${p.titulo ? `<p class="texto"><strong>${Util.esc(p.titulo)}</strong></p>` : ""}
       ${p.descripcion !== "" ? `<p class="texto">${Util.esc(p.descripcion)}</p>` : ""}
       ${Muro.media(p, autor)}
       ${cancion ? Musica.html(cancion) : ""}
+      ${explicacion ? Explicar.html(explicacion) : ""}
       ${Api.backendViejo ? "" : `
         ${Muro.reacciones(p)}
         ${comentarios.length ? `<ul class="comentarios">${comentarios.map((c) => {
           const f = Datos.persona(c.familiarId);
-          return `<li>${Util.avatar(f, "chico")}<div><strong>${Util.esc(f.nombre)}</strong> ${Util.esc(c.texto)}
+          return `<li>${Util.avatar(f, "chico")}<div><strong>${Util.esc(f.nombre)}</strong> ${Util.esc(c.texto)}${Pegatinas.html(c, f.nombre)}
             <small>${tiempo(c.fecha)}${c.familiarId === yo ? ` <button class="enlace" data-accion="borrar-comentario" data-comentario="${Util.esc(c.id)}">Borrar</button>` : ""}</small></div></li>`;
         }).join("")}</ul>` : ""}
         <form class="comentar">
           <input name="texto" maxlength="1000" placeholder="Escribí un comentario" aria-label="Comentario para ${Util.esc(autor.nombre)}" autocomplete="off" required>
-          <button>Enviar</button>
+          <button type="button" class="con-pegatina" data-accion="pegatina-texto" aria-label="Sumar un sticker, GIF o imagen">${Muro.ICONO}</button>
+          <button type="submit">Enviar</button>
         </form>`}`;
   },
 
@@ -135,6 +143,7 @@ const Muro = {
           const n = todas.filter((r) => r.emoji === e).length;
           return `<button data-accion="reaccionar" data-emoji="${e}" aria-pressed="${e === mia}" aria-label="Reaccionar con ${e}">${e}${n ? `<span>${n}</span>` : ""}</button>`;
         }).join("")}
+        <button class="con-pegatina" data-accion="pegatina" aria-label="Reaccionar con un sticker, GIF o imagen">${Muro.ICONO}</button>
         ${todas.length ? `<small>${todas.map((r) => Util.esc(Datos.persona(r.familiarId).nombre)).join(", ")}</small>` : ""}
       </div>`;
   },
@@ -164,6 +173,15 @@ const Muro = {
       if (!boton) return;
       const postId = boton.closest(".postal").dataset.id;
 
+      if (boton.dataset.accion === "que-es") {
+        // Quien lo averigua se lo puede contar a los demás en un comentario.
+        Explicar.abrir(Datos.posts.find((p) => p.id === postId).descripcion, {
+          texto: "Contarlo en un comentario",
+          hacer: (x, b) => Util.conEspera(b, "Enviando...", () => Datos.enviar("comentar", { postId, texto: `📖 ${x.titulo}: ${x.texto}` }))
+        });
+      }
+      if (boton.dataset.accion === "pegatina") Pegatinas.abrir(postId);
+      if (boton.dataset.accion === "pegatina-texto") Pegatinas.abrir(postId, boton.form.texto);
       if (boton.dataset.accion === "reaccionar") Muro.reaccionar(postId, boton.dataset.emoji);
       if (boton.dataset.accion === "borrar" && confirm("¿Borrar esta publicación para todos?")) {
         await Util.conEspera(boton, "Borrando...", () => Datos.enviar("borrarPublicacion", { postId }));
@@ -183,7 +201,7 @@ const Muro = {
       const postId = e.target.closest(".postal").dataset.id;
       if (!texto) return;
       input.value = "";
-      const ok = await Util.conEspera(e.target.querySelector("button"), "Enviando...", () => Datos.enviar("comentar", { postId, texto }));
+      const ok = await Util.conEspera(e.target.querySelector("[type=submit]"), "Enviando...", () => Datos.enviar("comentar", { postId, texto }));
       // Si falló, se devuelve lo escrito para no perderlo.
       if (!ok) input.value = texto;
     });

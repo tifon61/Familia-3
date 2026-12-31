@@ -31,7 +31,8 @@ const HOJAS = {
     "recorte", // ya no se usa, pero la columna puede existir: no reutilizar
     "con",     // con quiénes se publicó: "karen,paola"
     "cancion", // JSON: { nombre, artista, tapa, audio, link }
-    "fotos"    // JSON: de la segunda foto en adelante, [{ driveUrl, fileId }]
+    "fotos",   // JSON: de la segunda foto en adelante, [{ driveUrl, fileId }]
+    "explicacion" // JSON: { titulo, texto, link, imagen }, de Wikipedia
   ],
   Ubicaciones: [
     "familiarId", "ciudad", "pais", "lat", "lon", "zonaHoraria", "actualizadoEn", "compartir"
@@ -39,7 +40,8 @@ const HOJAS = {
   Perfiles: ["familiarId", "nombre", "avatar", "bio", "actualizadoEn"],
   Estados: ["familiarId", "emoji", "texto", "actualizadoEn"],
   Reacciones: ["postId", "familiarId", "emoji", "fecha"],
-  Comentarios: ["id", "postId", "familiarId", "texto", "fecha"],
+  // imagen: JSON, { sticker: "1f602" } o { driveUrl, fileId, original }.
+  Comentarios: ["id", "postId", "familiarId", "texto", "fecha", "imagen"],
   Resenas: [
     "id", "familiarId", "tipo", "titulo", "detalle", "puntaje", "texto",
     "ciudad", "pais", "lat", "lon", "fechaVisita", "driveUrl", "fileId", "fecha"
@@ -71,6 +73,7 @@ const ACCIONES = {
   estado: accionEstado,
   reaccionar: accionReaccionar,
   comentar: accionComentar,
+  traerImagen: accionTraerImagen,
   borrarComentario: accionBorrarComentario,
   resenar: accionResenar,
   borrarResena: accionBorrarResena,
@@ -95,7 +98,7 @@ function doPost(e) {
       throw new Error("Falta decir quién sos");
     }
 
-    // Casi todas responden con los datos al día; buscar una canción, con la lista.
+    // Casi todas responden con los datos al día; algunas, con lo que se les pidió.
     const propia = ACCIONES[body.accion](body);
     return responderJson(Object.assign({ ok: true }, propia || leerTodo()));
   } catch (err) {
@@ -123,6 +126,8 @@ function leerTodo() {
     }),
     clavePush: clavePublicaPush(),
     variasFotos: true,
+    pegatinas: true,
+    explicaciones: true,
     musica: true, // le avisa al sitio que este script ya guarda canciones
     // Quien dejó de compartir solo expone su zona horaria (para el reloj).
     ubicaciones: obtenerFilas("Ubicaciones").map(function (u) {
@@ -152,7 +157,8 @@ function leerTodo() {
 function accionPublicar(b) {
   const texto = recortar(b.descripcion, 3000);
   const cancion = validarCancion(b.cancion);
-  if (!texto && !b.fileBase64 && !cancion) throw new Error("La publicación está vacía");
+  const explicacion = validarExplicacion(b.explicacion);
+  if (!texto && !b.fileBase64 && !cancion && !explicacion) throw new Error("La publicación está vacía");
 
   const extras = Array.isArray(b.masFotos) ? b.masFotos : [];
   if (extras.length >= MAXIMO_FOTOS) throw new Error("Entran hasta " + MAXIMO_FOTOS + " fotos por publicación");
@@ -187,10 +193,23 @@ function accionPublicar(b) {
       zonaHoraria: recortar(u.zonaHoraria, 60),
       con: con.join(","),
       cancion: cancion,
-      fotos: otras.length ? JSON.stringify(otras) : ""
+      fotos: otras.length ? JSON.stringify(otras) : "",
+      explicacion: explicacion
     });
   });
   avisarA(con, b.familiarId, true);
+}
+
+// Solo enlaces e imágenes de Wikipedia, por lo mismo que en las canciones.
+function validarExplicacion(e) {
+  if (!e || typeof e !== "object" || !recortar(e.titulo, 200) || !recortar(e.texto, 700)) return "";
+  if (!/^https:\/\/es\.wikipedia\.org\/[^\s"<>]+$/.test(e.link || "")) return "";
+  return JSON.stringify({
+    titulo: recortar(e.titulo, 200),
+    texto: recortar(e.texto, 700),
+    link: recortar(e.link, 500),
+    imagen: /^https:\/\/upload\.wikimedia\.org\/[^\s"<>]+$/.test(e.imagen || "") ? recortar(e.imagen, 500) : ""
+  });
 }
 
 // Solo direcciones de Apple: lo que se guarda acá lo abren todos los demás.
@@ -241,7 +260,9 @@ function accionBorrarPublicacion(b) {
     const post = buscarPropia("Publicaciones", b.postId, b.familiarId);
     borrarFilas("Publicaciones", function (f) { return f.id === b.postId; });
     borrarFilas("Reacciones", function (f) { return f.postId === b.postId; });
+    const suyos = obtenerFilas("Comentarios").filter(function (f) { return f.postId === b.postId; });
     borrarFilas("Comentarios", function (f) { return f.postId === b.postId; });
+    tirarImagenesSinUso(suyos);
     // Va a la papelera de Drive: durante 30 días se puede recuperar.
     const otras = post.fotos ? JSON.parse(post.fotos) : [];
     [post].concat(otras).forEach(function (f) {
@@ -324,7 +345,8 @@ function accionReaccionar(b) {
 
 function accionComentar(b) {
   const texto = recortar(b.texto, 1000);
-  if (!texto) throw new Error("El comentario está vacío");
+  const imagen = imagenDeComentario(b);
+  if (!texto && !imagen) throw new Error("El comentario está vacío");
   let interesados = [];
   conTurno(function () {
     const post = buscarPublicacion(b.postId);
@@ -334,16 +356,56 @@ function accionComentar(b) {
       .map(function (c) { return c.familiarId; }));
     agregarFila("Comentarios", {
       id: Utilities.getUuid(), postId: b.postId, familiarId: b.familiarId,
-      texto: texto, fecha: new Date().toISOString()
+      texto: texto, fecha: new Date().toISOString(), imagen: imagen
     });
   });
   avisarA(interesados, b.familiarId);
 }
 
+// Un sticker, una imagen nueva o una que ya mandó alguien. Devuelve el JSON.
+function imagenDeComentario(b) {
+  if (b.sticker) {
+    if (!/^[0-9a-f]{4,5}(_[0-9a-f]{4,5}){0,4}$/.test(b.sticker)) throw new Error("Ese sticker no existe");
+    return JSON.stringify({ sticker: b.sticker });
+  }
+  if (b.reusar) {
+    const otro = obtenerFilas("Comentarios").filter(function (c) { return c.id === b.reusar; })[0];
+    if (!otro || !otro.imagen) throw new Error("Esa imagen ya no existe");
+    return otro.imagen;
+  }
+  if (!b.fileBase64) return "";
+  if (!/^image\/(png|jpeg|gif|webp)$/.test(b.mimeType || "")) throw new Error("Solo se pueden mandar imágenes o GIF");
+  const subida = subirArchivo(b.fileBase64, b.fileName, b.mimeType);
+  // La miniatura de Drive no se mueve ni es transparente: de esas se usa el original.
+  subida.original = b.mimeType !== "image/jpeg";
+  return JSON.stringify(subida);
+}
+
+// El navegador no puede leer el archivo original de Drive, así que se lo pasa el
+// script. Se pide por comentario, no por archivo: así nadie puede usar esto para
+// sacar otras cosas del Drive.
+function accionTraerImagen(b) {
+  const c = obtenerFilas("Comentarios").filter(function (f) { return f.id === b.comentarioId; })[0];
+  const imagen = c && c.imagen ? JSON.parse(c.imagen) : {};
+  if (!imagen.fileId) throw new Error("Esa imagen ya no existe");
+  const blob = DriveApp.getFileById(imagen.fileId).getBlob();
+  return { imagen: "data:" + blob.getContentType() + ";base64," + Utilities.base64Encode(blob.getBytes()) };
+}
+
+// La misma imagen puede estar en varios comentarios: se tira cuando no queda ninguno.
+function tirarImagenesSinUso(borrados) {
+  const archivoDe = function (c) { return c.imagen ? JSON.parse(c.imagen).fileId : ""; };
+  const enUso = obtenerFilas("Comentarios").map(archivoDe);
+  borrados.map(archivoDe).filter(function (id, i, todos) {
+    return id && enUso.indexOf(id) === -1 && todos.indexOf(id) === i;
+  }).forEach(function (id) { DriveApp.getFileById(id).setTrashed(true); });
+}
+
 function accionBorrarComentario(b) {
   conTurno(function () {
-    buscarPropia("Comentarios", b.comentarioId, b.familiarId);
+    const propio = buscarPropia("Comentarios", b.comentarioId, b.familiarId);
     borrarFilas("Comentarios", function (f) { return f.id === b.comentarioId; });
+    tirarImagenesSinUso([propio]);
   });
 }
 

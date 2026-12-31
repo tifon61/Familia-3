@@ -30,7 +30,7 @@ const Api = {
       throw err;
     }
     // El script nuevo devuelve siempre todo actualizado; el viejo, no.
-    if (resp.canciones) return resp; // la única respuesta que no trae todo
+    if (resp.canciones || resp.imagen) return resp; // las únicas que no traen todo
     if (!resp.posts) return Api.leerViejo();
     Api.backendViejo = false;
     return resp;
@@ -60,7 +60,7 @@ const Api = {
   // Una foto de celular pesa 4-8 MB; a 1600 px pesa ~300 KB y se ve igual en
   // pantalla. De paso, al redibujarla se pierden los datos ocultos (EXIF), que
   // suelen incluir el GPS exacto de donde se sacó.
-  async prepararArchivo(archivo, lado = 1600) {
+  async prepararArchivo(archivo, lado = 1600, transparente = false) {
     if (archivo.type.startsWith("video/")) {
       if (archivo.size > 35 * 1024 * 1024) throw new Error("El video es muy pesado (máximo 35 MB). Probá con uno más corto.");
       return { base64: await Api.archivoABase64(archivo), nombre: archivo.name, tipo: archivo.type };
@@ -76,14 +76,16 @@ const Api = {
     lienzo.width = Math.round(imagen.width * escala);
     lienzo.height = Math.round(imagen.height * escala);
     const ctx = lienzo.getContext("2d");
-    ctx.fillStyle = "#fff"; // JPG no tiene transparencia
-    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    if (!transparente) {
+      ctx.fillStyle = "#fff"; // JPG no tiene transparencia
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    }
     ctx.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
-    const blob = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.85));
+    const blob = await new Promise((r) => lienzo.toBlob(r, transparente ? "image/png" : "image/jpeg", 0.85));
     return {
       base64: await Api.archivoABase64(blob),
-      nombre: archivo.name.replace(/\.\w+$/, "") + ".jpg",
-      tipo: "image/jpeg"
+      nombre: archivo.name.replace(/\.\w+$/, "") + (transparente ? ".png" : ".jpg"),
+      tipo: transparente ? "image/png" : "image/jpeg"
     };
   },
 

@@ -120,6 +120,8 @@ const Marco = {
     document.body.classList.toggle("sin-etiquetas", !Datos.clavePush);
     document.body.classList.toggle("sin-musica", !Datos.conMusica);
     document.body.classList.toggle("sin-varias", !Datos.conVariasFotos);
+    document.body.classList.toggle("sin-pegatinas", !Datos.conPegatinas);
+    document.body.classList.toggle("sin-explicaciones", !Datos.conExplicaciones);
     const perfil = document.getElementById("mi-perfil");
     perfil.innerHTML = `${Util.avatar(yo)}<span>${Util.esc(yo.nombre)}</span>`;
     perfil.href = `perfil.html?id=${encodeURIComponent(yo.id)}`;

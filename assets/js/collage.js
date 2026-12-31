@@ -5,7 +5,7 @@ const Collage = {
 
   dibujar() {
     const caja = document.getElementById("hoy");
-    const sirven = Datos.posts.filter((p) => p.driveUrl || p.descripcion || Musica.de(p));
+    const sirven = Datos.posts.filter((p) => p.driveUrl || p.descripcion || Musica.de(p) || Explicar.de(p));
     // "Hoy" no empieza a la misma hora en Argentina que en Australia: se toman
     // las últimas 24 horas. Si no hubo nada, lo último que haya.
     const deHoy = sirven.filter((p) => Date.now() - new Date(p.fecha) < 24 * 3600 * 1000);
@@ -45,7 +45,7 @@ const Collage = {
       ? `<button class="pieza" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg" aria-label="Ver la publicación de ${Util.esc(nombres)}">
           <img src="${src}" alt="" loading="lazy" onerror="this.closest('.pieza').remove()">${p.tipo === "video" ? `<i>▶</i>` : ""}${mas > 0 ? `<b aria-label="y ${mas} más">+${mas}</b>` : ""}${pie}</button>`
       : `<button class="pieza nota-dia cielo ${Sol.cielo(autor)}" data-post="${Util.esc(p.id)}" style="rotate: ${giro}deg">
-          <span class="dicho">${Util.esc(p.descripcion)}</span>${pie}</button>`;
+          <span class="dicho">${Util.esc(p.descripcion || Explicar.de(p)?.titulo)}</span>${pie}</button>`;
   },
 
   escuchar() {

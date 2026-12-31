@@ -14,6 +14,8 @@ const Datos = {
   clavePush: "",    // vacía si es anterior a los avisos y las etiquetas
   conMusica: false, // lo mismo, para las canciones
   conVariasFotos: false,
+  conPegatinas: false,
+  conExplicaciones: false,
   fresco: false,    // false mientras se muestra lo guardado de la última vez
   alCambiar() {},
 
@@ -90,6 +92,8 @@ const Datos = {
     Datos.clavePush = r.clavePush || "";
     Datos.conMusica = Boolean(r.musica);
     Datos.conVariasFotos = Boolean(r.variasFotos);
+    Datos.conPegatinas = Boolean(r.pegatinas);
+    Datos.conExplicaciones = Boolean(r.explicaciones);
     Datos.fresco = !guardado;
     if (r.posts) {
       try { localStorage.setItem(Datos.CACHE, JSON.stringify(r)); } catch { /* sin lugar: no importa */ }
