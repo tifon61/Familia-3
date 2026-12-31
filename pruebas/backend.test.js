@@ -235,3 +235,16 @@ test("suscripciones: privadas, solo servicios conocidos, y las muertas se van", 
   assert.equal(b.pedir("comentar", { familiarId: "karen", postId: id, texto: "b" }).comentarios.length, 2);
   assert.equal(quedan(), 0);
 });
+
+test("canciones: se buscan, se guardan y solo se aceptan las de Apple", () => {
+  const b = crearBackend();
+  const { canciones, posts } = b.pedir("buscarCancion", { familiarId: "karen", texto: "seminare" });
+  assert.deepEqual([canciones.length, posts], [1, undefined]);
+  const publicar = (cancion, descripcion = "") => b.pedir("publicar", { familiarId: "karen", descripcion, cancion });
+  assert.deepEqual(JSON.parse(publicar(canciones[0]).posts.at(-1).cancion), canciones[0]); // alcanza con la canción sola
+  for (const mala of [{ audio: "https://malo.com/a.mp3" }, { audio: "https://malo.com/.itunes.apple.com/a" }, { tapa: "javascript:alert(1)" }, { nombre: "" }]) {
+    assert.equal(publicar({ ...canciones[0], ...mala }).ok, false);
+    assert.equal(publicar({ ...canciones[0], ...mala }, "con texto").posts.at(-1).cancion, "");
+  }
+  assert.equal(JSON.parse(publicar({ ...canciones[0], link: "https://malo.com" }).posts.at(-1).cancion).link, "");
+});

@@ -275,6 +275,15 @@ function configurarPublicar() {
     vista.prepend(media);
     vista.hidden = false;
   };
+  let cancion = null;
+  const ponerCancion = (nueva) => {
+    cancion = nueva;
+    $("#cancion-elegida").innerHTML = nueva ? Musica.html(nueva, `<button type="button" class="enlace" id="btn-sin-cancion">Quitar</button>`) : "";
+    if (nueva) $("#btn-sin-cancion").onclick = () => ponerCancion(null);
+    else Musica.audio.pause();
+  };
+  Musica.configurar(ponerCancion);
+
   const etiquetados = () => [...form.querySelectorAll("[name=con]:checked")].map((c) => c.value);
   const contarEtiquetados = () => {
     const nombres = etiquetados().map((id) => Datos.persona(id).nombre);
@@ -284,16 +293,17 @@ function configurarPublicar() {
 
   form.archivo.onchange = () => elegir(form.archivo.files[0]);
   $("#btn-quitar").onclick = limpiarArchivo;
-  configurarCamara(elegir);
+  $("#btn-camara").onclick = () => Camara.sacar(elegir);
 
   form.onsubmit = async (e) => {
     e.preventDefault();
     const descripcion = form.descripcion.value.trim();
-    if (!descripcion && !archivo) return Util.avisar("Escribí algo o elegí una foto.", true);
+    if (!descripcion && !archivo && !cancion) return Util.avisar("Escribí algo, o elegí una foto o una canción.", true);
 
     const ok = await Util.conEspera(form.querySelector("[type=submit]"), archivo ? "Subiendo..." : "Publicando...", async () => {
       const yo = Datos.yo();
       const datos = { descripcion, con: etiquetados().join(",") };
+      if (cancion) datos.cancion = cancion;
       if (form.conLugar.checked && !$("#con-lugar").hidden) {
         datos.ubicacion = { ciudad: yo.ciudad, pais: yo.pais, lat: yo.lat, lon: yo.lon, zonaHoraria: yo.zonaHoraria };
       }
@@ -307,59 +317,11 @@ function configurarPublicar() {
     form.descripcion.value = "";
     form.querySelectorAll("[name=con]").forEach((c) => (c.checked = false));
     contarEtiquetados();
+    ponerCancion(null);
     $("#con-quien").open = false;
     limpiarArchivo();
     Util.avisar("Publicado.");
   };
-}
-
-// En el celular se abre la cámara del teléfono (la de siempre, con zoom y
-// flash). En la computadora no existe eso: se muestra la webcam en la página.
-function configurarCamara(alSacar) {
-  const celular = $("#camara-celular");
-  const dialogo = $("#dialogo-camara");
-  const video = dialogo.querySelector("video");
-  const sacar = dialogo.querySelector("[type=submit]");
-
-  celular.onchange = () => {
-    alSacar(celular.files[0]);
-    celular.value = "";
-  };
-
-  $("#btn-camara").onclick = async () => {
-    if (matchMedia("(pointer: coarse)").matches) return celular.click();
-    sacar.disabled = true;
-    dialogo.showModal();
-    try {
-      const imagen = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 } } });
-      if (!dialogo.open) return imagen.getTracks().forEach((t) => t.stop()); // canceló mientras tanto
-      video.srcObject = imagen;
-      await video.play();
-      sacar.disabled = false;
-    } catch (err) {
-      dialogo.close();
-      Util.avisar(err.name === "NotAllowedError"
-        ? "El navegador no tiene permiso para usar la cámara. Habilitalo en el candado, al lado de la dirección."
-        : "No encontramos una cámara que se pueda usar.", true);
-    }
-  };
-
-  dialogo.querySelector("form").onsubmit = async (e) => {
-    e.preventDefault();
-    const lienzo = document.createElement("canvas");
-    lienzo.width = video.videoWidth;
-    lienzo.height = video.videoHeight;
-    lienzo.getContext("2d").drawImage(video, 0, 0);
-    const blob = await new Promise((r) => lienzo.toBlob(r, "image/jpeg", 0.92));
-    alSacar(new File([blob], "camara.jpg", { type: "image/jpeg" }));
-    dialogo.close();
-  };
-
-  // Se cierre como se cierre, hay que soltar la cámara (se apaga la lucecita).
-  dialogo.addEventListener("close", () => {
-    video.srcObject?.getTracks().forEach((t) => t.stop());
-    video.srcObject = null;
-  });
 }
 
 // ---------- ¿Cuándo hablamos? ----------

@@ -52,6 +52,14 @@ function crearBackend({ clave = "prueba" } = {}) {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     console,
     UrlFetchApp: {
+      // Una respuesta como las del buscador de Apple.
+      fetch: () => ({
+        getResponseCode: () => 200,
+        getContentText: () => JSON.stringify({ results: [
+          { trackName: "Seminare", artistName: "Serú Girán", previewUrl: "https://audio-ssl.itunes.apple.com/a.m4a", artworkUrl100: "https://is1-ssl.mzstatic.com/image/a/100x100bb.jpg", trackViewUrl: "https://music.apple.com/ar/album/1" },
+          { trackName: "Sin fragmento", artistName: "Nadie" }
+        ] })
+      }),
       fetchAll: (pedidos) => pedidos.map((p) => {
         push.enviados.push(p);
         if (push.codigo === "sin permiso") throw new Error("No tenés permiso para llamar a UrlFetchApp");

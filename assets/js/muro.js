@@ -34,6 +34,7 @@ const Muro = {
     });
     actuales.forEach((el) => el.remove());
     Muro.actualizarFechas();
+    Musica.pintar();
   },
 
   actualizarFechas() {
@@ -43,6 +44,7 @@ const Muro = {
   html(p) {
     const autor = Datos.persona(p.familiarId);
     const yo = Sesion.actual.familiarId;
+    const cancion = Musica.de(p);
     const autores = Novedades.autores(p).map(Datos.persona);
     const comentarios = Datos.comentarios.filter((c) => c.postId === p.id);
     const tiempo = (fecha) => `<time data-hace datetime="${Util.esc(fecha)}"></time>`;
@@ -61,6 +63,7 @@ const Muro = {
       ${p.titulo ? `<p class="texto"><strong>${Util.esc(p.titulo)}</strong></p>` : ""}
       ${p.descripcion !== "" ? `<p class="texto">${Util.esc(p.descripcion)}</p>` : ""}
       ${Muro.media(p, autor)}
+      ${cancion ? Musica.html(cancion) : ""}
       ${Api.backendViejo ? "" : `
         ${Muro.reacciones(p)}
         ${comentarios.length ? `<ul class="comentarios">${comentarios.map((c) => {

@@ -29,7 +29,8 @@ const HOJAS = {
     "id", "familiarId", "tipo", "titulo", "descripcion",
     "ciudad", "pais", "driveUrl", "fileId", "fecha", "zonaHoraria",
     "recorte", // ya no se usa, pero la columna puede existir: no reutilizar
-    "con"      // con quiénes se publicó: "karen,paola"
+    "con",     // con quiénes se publicó: "karen,paola"
+    "cancion"  // JSON: { nombre, artista, tapa, audio, link }
   ],
   Ubicaciones: [
     "familiarId", "ciudad", "pais", "lat", "lon", "zonaHoraria", "actualizadoEn", "compartir"
@@ -58,6 +59,7 @@ const ACCIONES = {
   publicar: accionPublicar,
   borrarPublicacion: accionBorrarPublicacion,
   quitarme: accionQuitarme,
+  buscarCancion: accionBuscarCancion,
   suscribir: accionSuscribir,
   desuscribir: accionDesuscribir,
   ubicacion: accionUbicacion,
@@ -90,8 +92,9 @@ function doPost(e) {
       throw new Error("Falta decir quién sos");
     }
 
-    ACCIONES[body.accion](body);
-    return responderJson(Object.assign({ ok: true }, leerTodo()));
+    // Casi todas responden con los datos al día; buscar una canción, con la lista.
+    const propia = ACCIONES[body.accion](body);
+    return responderJson(Object.assign({ ok: true }, propia || leerTodo()));
   } catch (err) {
     return responderJson({ ok: false, codigo: err.codigo || "", error: err.message });
   }
@@ -116,6 +119,7 @@ function leerTodo() {
       return p;
     }),
     clavePush: clavePublicaPush(),
+    musica: true, // le avisa al sitio que este script ya guarda canciones
     // Quien dejó de compartir solo expone su zona horaria (para el reloj).
     ubicaciones: obtenerFilas("Ubicaciones").map(function (u) {
       const oculta = u.compartir === "no";
@@ -143,7 +147,8 @@ function leerTodo() {
 
 function accionPublicar(b) {
   const texto = recortar(b.descripcion, 3000);
-  if (!texto && !b.fileBase64) throw new Error("La publicación está vacía");
+  const cancion = validarCancion(b.cancion);
+  if (!texto && !b.fileBase64 && !cancion) throw new Error("La publicación está vacía");
 
   let subida = { driveUrl: "", fileId: "" };
   let tipo = "nota";
@@ -168,10 +173,45 @@ function accionPublicar(b) {
       fileId: subida.fileId,
       fecha: new Date().toISOString(),
       zonaHoraria: recortar(u.zonaHoraria, 60),
-      con: con.join(",")
+      con: con.join(","),
+      cancion: cancion
     });
   });
   avisarA(con);
+}
+
+// Solo direcciones de Apple: lo que se guarda acá lo abren todos los demás.
+function validarCancion(c) {
+  if (!c || typeof c !== "object") return "";
+  const valida = c.nombre &&
+    /^https:\/\/[a-z0-9.-]+\.(itunes\.apple|mzstatic)\.com\/[^\s"<>]+$/.test(c.audio || "") &&
+    /^https:\/\/[a-z0-9.-]+\.mzstatic\.com\/[^\s"<>]+$/.test(c.tapa || "");
+  if (!valida) return "";
+  return JSON.stringify({
+    nombre: recortar(c.nombre, 150),
+    artista: recortar(c.artista, 150),
+    tapa: recortar(c.tapa, 500),
+    audio: recortar(c.audio, 500),
+    link: /^https:\/\/(music|itunes)\.apple\.com\/[^\s"<>]+$/.test(c.link || "") ? recortar(c.link, 500) : ""
+  });
+}
+
+// Plan B del buscador, para los navegadores que no pueden preguntarle a Apple.
+function accionBuscarCancion(b) {
+  const texto = recortar(b.texto, 100);
+  if (!texto) return { canciones: [] };
+  const resp = UrlFetchApp.fetch(
+    "https://itunes.apple.com/search?media=music&entity=song&limit=15&country=AR&term=" + encodeURIComponent(texto),
+    { muteHttpExceptions: true }
+  );
+  if (resp.getResponseCode() !== 200) throw new Error("El buscador de canciones no responde. Probá en un minuto.");
+  return {
+    canciones: JSON.parse(resp.getContentText()).results
+      .filter(function (t) { return t.previewUrl; })
+      .map(function (t) {
+        return { nombre: t.trackName, artista: t.artistName, tapa: t.artworkUrl100, audio: t.previewUrl, link: t.trackViewUrl };
+      })
+  };
 }
 
 // A quien etiquetaron puede no gustarle: se saca sin borrar la publicación.
