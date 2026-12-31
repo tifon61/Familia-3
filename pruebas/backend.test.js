@@ -137,3 +137,17 @@ test("viajes a mano: valida fechas y solo los borra su dueño", () => {
   assert.equal(b.pedir("borrarEstadias", { familiarId: "mauri", ids: [id] }).ok, false);
   assert.equal(b.pedir("borrarEstadias", { familiarId: "karen", ids: [id] }).estadias.length, 0);
 });
+
+test("si otra persona crea la hoja un instante antes, no falla", () => {
+  const b = crearBackend();
+  const { getSheetByName, insertSheet } = b.libro;
+  const yaBuscadas = new Set();
+  // La primera búsqueda no la encuentra; al crearla, resulta que ya existe.
+  b.libro.getSheetByName = (n) => (yaBuscadas.has(n) ? getSheetByName(n) : (yaBuscadas.add(n), null));
+  b.libro.insertSheet = (n) => {
+    insertSheet(n);
+    throw new Error(`Ya existe una hoja con el nombre "${n}"`);
+  };
+  assert.equal(b.pedir("leer").ok, true);
+  assert.equal(b.pedir("publicar", { familiarId: "karen", descripcion: "hola" }).posts[0].descripcion, "hola");
+});

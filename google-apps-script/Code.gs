@@ -495,11 +495,16 @@ function obtenerHoja(nombre) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(nombre);
   if (!sheet) {
-    sheet = ss.insertSheet(nombre);
-    sheet.appendRow(encabezados);
-    return sheet;
+    try {
+      sheet = ss.insertSheet(nombre);
+    } catch (err) {
+      // Dos personas entraron a la vez y la otra la creó un instante antes.
+      SpreadsheetApp.flush();
+      sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nombre);
+      if (!sheet) throw err;
+    }
   }
-  // Si el código sumó columnas, la fila de encabezados se pone al día sola.
+  // Si la hoja es nueva o el código sumó columnas, la fila de encabezados se pone al día sola.
   const rango = sheet.getRange(1, 1, 1, encabezados.length);
   const actuales = rango.getValues()[0];
   if (!encabezados.every(function (h, i) { return actuales[i] === h; })) rango.setValues([encabezados]);

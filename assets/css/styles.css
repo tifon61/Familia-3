@@ -69,7 +69,7 @@ input[type=range] { width: 100%; accent-color: var(--azul); height: 32px; }
 .error-form { color: var(--rojo); font-weight: 600; }
 .error-form:empty { display: none; }
 .aviso { background: #fff4d6; border: 1px solid #e4c878; border-radius: var(--radio); padding: 10px 14px; }
-#aviso-viejo { display: none; }
+#aviso-viejo { display: none; margin-bottom: 16px; }
 :is(.backend-viejo, .sin-resenas) #aviso-viejo { display: block; }
 .backend-viejo #btn-estado { display: none; }
 
